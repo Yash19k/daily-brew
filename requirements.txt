@@ -1,2 +1,4 @@
 # Needed only for live provider calls. Offline checks and tests use the standard library.
 openai==3.68.0
+# Needed only for the storefront (app.py). Its tests skip without it.
+flask==3.1.3

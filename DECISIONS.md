@@ -81,6 +81,8 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-047](#adr-047--the-owner-approves-referral-only-for-health-plus-a-factual-question) | The owner approves referral-only for health plus a factual question | Phase 2 closeout | Accepted |
 | [ADR-048](#adr-048--phase-4-provider-a-free-tier-with-gemini-as-the-leading-candidate) | Phase 4 provider: a free tier, with Gemini as the leading candidate | Phase 2 closeout | Proposed |
 | [ADR-049](#adr-049--hand-off-to-a-fresh-session-before-phase-3) | Hand off to a fresh session before Phase 3 | Phase 2 closeout | Accepted |
+| [ADR-050](#adr-050--storefront-art-direction-a-bottling-label-identity-per-flavour) | Storefront art direction: a bottling-label identity per flavour | Phase 3 | Accepted |
+| [ADR-051](#adr-051--flask-storefront-with-a-server-decided-offer-and-a-clamped-client-timer) | Flask storefront with a server-decided offer and a clamped client timer | Phase 3 | Accepted |
 
 ## Most important decisions
 
@@ -107,7 +109,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048.
-- **Frontend and UI/UX:** ADR-008.
+- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
 
@@ -1946,3 +1948,87 @@ docs/HANDOFF.md §9 lists the checks run before this commit: 183 tests, `check_s
 ### Possible interviewer follow-up
 **Q: How do you know the next session follows it?**
 Suggested answer: CLAUDE.md is loaded automatically and points to it. Its checkpoint report has to list the ADRs and checks, so a skipped rule shows up there.
+
+## ADR-050 — Storefront art direction: a bottling-label identity per flavour
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 3
+- **Category:** Frontend and UI/UX
+- **Status:** Accepted
+- **Decision maker:** AI (direction chosen under the owner's Phase 3 brief: "Choose one strong design direction and execute it"); owner review pending at the Phase 3 checkpoint
+- **Related files:** [templates/product.html](templates/product.html), [static/site.css](static/site.css), [tools/artwork.py](tools/artwork.py), `static/classic.svg`, `static/hazelnut.svg`
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-050" -- DECISIONS.md`)
+
+### Problem
+The brief asks for a premium, distinctive storefront with separate Classic and Hazelnut identities, within the fixed palette #FAF6EC / #271910 / #96391D (ARCHITECTURE §03), with no external font hotlinks and original local artwork.
+
+### Options considered
+1. A cream page with a high-contrast serif display and a terracotta accent. This is the most common generated look, and the brief asks to avoid it.
+2. A bottling-label direction: a condensed industrial display face for the flavour name and prices, a serif body, and a full-bleed flavour field in the hero.
+
+### Final decision
+Option 2.
+- **Type:** Bahnschrift (Windows system font) at 75% width for display text, with DIN Condensed, Roboto Condensed and Arial Narrow fallbacks. Charter, Sitka Text or Georgia for body text. No web-font downloads.
+- **Flavour identities:** the hero is an espresso field (#2B1B11) for Classic and a toasted praline field (#E6CCA0) for Hazelnut, set by `[data-flavour]` CSS tokens in the one template.
+- **The one bold moment:** the ingredient list is set very large ("Water, Coffee."), because its brevity is the product story and it comes straight from the JSON.
+- **Artwork:** one generator script draws both SVGs from the same bottle-and-carrier silhouette; only the colours and the label motif (bean or hazelnut) differ. The single bottle and the six-pack match the alt text.
+- **Mobile:** the flavour name spans the full width; the price block and the artwork sit side by side, so flavour, quantity and price are visible at 375 × 667 without scrolling.
+- **Motion:** one load-in of the artwork, a FAQ icon rotation and copy-button feedback, all switched off under `prefers-reduced-motion`.
+
+### Reasoning
+Retrospective (AI): condensed type reads as a bottle label, which ties the type to the product. The dark field gives Classic a "black coffee" identity, and the light praline field marks Hazelnut as the flavoured variant.
+
+### Trade-offs
+System fonts render differently off Windows; macOS falls back to DIN Condensed or Charter, and other systems to Arial Narrow or Georgia. The SVG label text also uses system fonts.
+
+### Evidence
+Screenshots at 320, 375 and 1440 px under `evidence/phase3/`.
+
+### Interview explanation
+"I kept the mandated palette but gave each flavour its own hero field, and made the two-ingredient list the visual centrepiece, because it is the most honest thing the product can say."
+
+### Possible interviewer follow-up
+**Q: Why not use a Google Font?**
+Suggested answer: the repository rules forbid external font hotlinks. System fonts cost nothing, load instantly and work offline.
+
+## ADR-051 — Flask storefront with a server-decided offer and a clamped client timer
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 3
+- **Category:** Frontend and UI/UX
+- **Status:** Accepted
+- **Decision maker:** AI, following ARCHITECTURE §02 and §04 and ADR-003, ADR-007 and ADR-008
+- **Related files:** [app.py](app.py), [static/offer.js](static/offer.js), [test_storefront.py](test_storefront.py), [requirements.txt](requirements.txt), [constraints.txt](constraints.txt)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-051" -- DECISIONS.md`)
+
+### Problem
+The page needs routes, price arithmetic and an offer that starts and ends on its own, including in a tab left open across a boundary.
+
+### Options considered
+1. Decide the offer in the browser from the device clock.
+2. Decide it on the server with `catalog.active`, then let a small client timer flip the banner at the exact instants.
+
+### Final decision
+Option 2.
+- **Flask 3.1.3:** pinned in `requirements.txt`, with its exact resolution in `constraints.txt`. `test_storefront.py` skips when Flask is missing, so the Part B suite still runs on the standard library alone.
+- **Routes:** `/` redirects to Classic, `/products/<slug>` renders, and unknown slugs return 404.
+- **Server arithmetic:** the unit price and saving are computed in `app.pricing`.
+- **Offer:** a missing or malformed config logs a warning and hides the banner. An eligible campaign before its start is rendered hidden. After its end it is not rendered.
+- **Client clock:** the server time, plus the larger of the monotonic and wall-clock elapsed times. Timeouts are capped at one hour, with a recheck on `visibilitychange`. A sleeping device cannot keep an expired offer visible, and setting the clock back cannot extend it.
+- **Labelled fixture:** `DAILY_BREW_NOW` starts a demo clock at a chosen instant and prints "Test fixture clock" in the footer. Live dates are never edited.
+
+### Reasoning
+Documented: ARCHITECTURE §04 ("Use server now and a monotonic client timer, cap long timeouts and recheck on visibility change"). Retrospective (AI): taking the larger elapsed time only ever hides the offer early, which is the safe direction.
+
+### Trade-offs
+The copy feedback depends on the Clipboard API. When it fails, the button shows the code instead.
+
+### Evidence
+`test_storefront.py` covers the CONTENT.md oracle instants, a UTC equivalent, the bad configs and the price-mutation check. A headless-Edge DOM check with fixture clocks confirmed both client transitions: hidden → visible at the start, and removed at the end.
+
+### Interview explanation
+"The server decides whether the offer is live; the browser only handles the moment it starts or ends while a tab is open, and it can only end the offer early, never extend it."
+
+### Possible interviewer follow-up
+**Q: How did you test expiry without waiting for 1 January?**
+Suggested answer: a labelled fixture clock that the page announces, plus server tests at the exact oracle instants. The real config dates are never changed.
