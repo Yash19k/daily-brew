@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run, an optional storefront chat widget was built on branch `feature/chat-widget`. It is off by default, leaves the measured code unchanged and awaits the owner's review (ADR-056).
+Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run, an optional storefront chat widget was built on branch `feature/chat-widget`. It is off by default, leaves the measured code unchanged and awaits the owner's review (ADR-056). At the owner's request, its replies now show a safe Markdown subset (bold, lists) and the panel was redesigned (ADR-057).
 
 ## Contents
 
@@ -88,6 +88,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-054](#adr-054--free-tier-budget-rule-billable-worst-case-0-only-with-the-owners-no-billing-statement) | Free-tier budget rule: billable worst case 0 only with the owner's no-billing statement | Phase 4 | Accepted |
 | [ADR-055](#adr-055--the-ai-ran-the-smoke-request-at-the-owners-request) | The AI ran the smoke request at the owner's request | Phase 4 | Accepted |
 | [ADR-056](#adr-056--an-optional-storefront-chat-widget-over-the-unchanged-brewanswer-off-by-default) | An optional storefront chat widget over the unchanged brew.answer, off by default | After the measured run | Proposed (branch `feature/chat-widget`) |
+| [ADR-057](#adr-057--show-brew-buddys-replies-as-safe-markdown-and-redesign-the-chat-panel) | Show Brew Buddy's replies as safe Markdown and redesign the chat panel | After the measured run | Proposed (extends ADR-056; branch `feature/chat-widget`) |
 
 ## Most important decisions
 
@@ -110,7 +111,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | AI incidents and logs | Choose and write three verified AI incidents in AI_NOTES.md (candidates with evidence: docs/PHASE5.md). Export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
 | Offer dates | `config/offer.json` ends at 2027-01-01 00:00 +05:30. After that a reviewer sees no banner unless the dates change; changing them is your decision, not a demo trick. | ADR-051 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
-| Chat widget | Review branch `feature/chat-widget`, try it live with your own `.env`, and decide whether to merge it. Also decide whether its free-tier model check, which you did not ask for, should stay. | ADR-056 |
+| Chat widget | Review branch `feature/chat-widget`, try it live with your own `.env`, and decide whether to merge it. Also decide whether its free-tier model check, which you did not ask for, should stay, and whether the Markdown renderer (elements built one by one with text inside, never `innerHTML`) meets your "render with textContent" rule. | ADR-056, ADR-057 |
 
 ## Decisions by category
 
@@ -119,7 +120,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055.
-- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056.
+- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056, ADR-057.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
 
@@ -2307,3 +2308,76 @@ Documented: the owner's message and rules above. Retrospective (AI):
 ### Possible interviewer follow-up
 **Q: Why does the widget refuse model answers on OpenAI?**
 Suggested answer: the adapter has no spend guard of its own, and a public page can be asked any number of times. Under the ₹0 rule (ADR-045), the only acceptable model calls are on Gemini's free tier, after the owner's no-billing statement (ADR-054). That is the same rule the evaluator uses.
+
+## ADR-057 — Show Brew Buddy's replies as safe Markdown and redesign the chat panel
+
+- **Date:** 2026-12-14
+- **Phase:** After the measured run (optional feature)
+- **Category:** Frontend and UI/UX
+- **Status:** Proposed (extends ADR-056). Built on branch `feature/chat-widget`, awaiting the owner's review; not merged to `main`.
+- **Decision maker:** Owner (the request); AI (the design)
+- **Related files:** [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [templates/product.html](templates/product.html), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-057" -- DECISIONS.md`)
+
+### Problem
+The owner tried the widget live. Gemini writes its answers in Markdown, such as `**Daily Brew Classic Cold Brew**` and numbered lists. ADR-056 wrote every reply with `textContent`, so the owner saw the asterisks instead of bold text. Owner message, 2026-12-14, with a screenshot of that answer: "Make is it like md preview like we can see there are star star but not the bold and also improve the UI make it better of the brewbuddy".
+
+The owner's original rules for the widget include "Render all replies with textContent, never innerHTML" (ADR-056). Showing bold text and lists needs real elements, so this entry also says how that rule is kept.
+
+### Options considered
+1. Keep `textContent` and strip the Markdown signs. Rejected: no asterisks, but the lists and emphasis the owner asked for are lost.
+2. A Markdown library, such as marked with DOMPurify, writing through `innerHTML`. Rejected: it breaks "never innerHTML". It adds two dependencies, and its safety rests on the sanitiser's settings. It would also allow links and images.
+3. Ask the model for plain text. Rejected: that means changing the prompt in the frozen, measured code.
+4. A small renderer for a fixed subset that creates each element itself and puts all text in as text nodes (chosen).
+
+### Final decision
+Option 4.
+- **Renderer.** `frontend/src/chat-markdown.js`, under 70 lines. The subset:
+  - paragraphs and line breaks;
+  - numbered lists (`1.` or `1)`) and bulleted lists (`-`, `*` or `•`); an indented line continues the item above it;
+  - `#` headings, shown as bold lines;
+  - `**bold**` (which may contain italics), `*italic*` and `` `code` ``.
+
+  Everything else stays visible as plain text, including links, images, tables and HTML tags.
+- **How "never innerHTML" is kept.** The renderer only calls `createElement` for `p`, `br`, `ul`, `ol`, `li`, `strong`, `em` and `code`. Text goes in as text nodes (`append` of a string, or `textContent`). No reply text is ever parsed as HTML. `test_chat.py` scans `chat-markdown.js`, `chat.js` and the built `chat.js` for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(`, `DOMParser`, `createContextualFragment`, `srcdoc`, `.href` and inline `on…` handlers, and fails if it finds any. Only Brew Buddy's own replies go through the renderer. The visitor's text and the status messages still use `textContent`.
+- **`__bold__` left out.** An early version also accepted `__bold__`. In the browser check, the hostile test reply's two `window.__pwned` identifiers turned the text between them bold. That was harmless, but wrong, and Gemini uses `**` here, so the renderer accepts `**` only.
+- **Redesign.** The panel keeps ADR-056's behaviour and accessibility. What changed:
+  - The header has the Daily Brew sun mark (`static/dist/sun.svg`, already shipped) and the title "Brew Buddy" with the line "Daily Brew assistant".
+  - A welcome message and four suggested questions: storage, caffeine, a discount code and order status. They are written for the widget, not taken from `eval/questions.txt`. Offline, `brew.plan` sends three to retrieval and one to tracking. They disappear after the first question. Each is a 44 px button and is sent like a typed question.
+  - Bubbles: the visitor's on ink, Brew Buddy's on light paper. Route labels became small pills: "Answered locally, no AI call"; "✦ AI answer · N input tokens"; and "Not answered by AI this time" when the AI was not available.
+  - The waiting state shows three dots next to "typing…". The dots move only when motion is allowed.
+  - After a reply, the list scrolls so the question sits at the top and a long answer reads from its start.
+  - Send is a 48 px round arrow button with a hidden "Send" label. The demo note keeps its exact wording, now below the question box with an info icon.
+  - On phones the open panel fills the width, with 8 px margins.
+- **Unchanged.** It is still a separate `chat.js` and `chat.css`, linked only with `CHAT_ENABLED=yes`. With the flag off, the pages, `app.js`, `app.css` and every lazy chunk stay byte-identical to `main`. The backend and the measured code are untouched.
+
+### Reasoning
+Documented: the owner's message above. Retrospective (AI):
+- Building the elements by hand keeps the property ADR-056's rule protects: a reply can never become markup, even when it contains a `<script>` tag.
+- The subset covers what Gemini wrote in the owner's screenshot (bold names and lists), and stays small enough to read in one sitting.
+- The suggested questions show a first-time visitor what the assistant can answer, and they lead to local or knowledge-base answers.
+
+### Trade-offs
+- **Not full Markdown.** Tables, nested lists, links and images show as plain text. A reply that uses `*` for something other than emphasis, such as `2*3*4`, may show an italic `3`.
+- **No unit test for the renderer.** The project has no JavaScript test runner. The renderer is checked in the browser (`evidence/chat/`) and by the source scan in `test_chat.py`.
+- **Suggestions spend requests.** A tapped suggestion counts towards the 5-per-minute limit. With the free tier on, the three retrieval suggestions spend free quota like any other question.
+- **Scroll position.** After a long reply the route label may be below the fold, and the visitor scrolls down to see it.
+- **Size.** `chat.js` is 3.8 KB and `chat.css` 6.1 KB, loaded only when the flag is on.
+- **Rule interpretation.** The owner's rule said "render with textContent". This design keeps its purpose, that no reply is parsed as HTML, but not its letter, because it creates elements. The owner decides whether that is acceptable (Open decisions).
+
+### Evidence
+- `test_chat.py`: still 15 offline tests. The source scan now covers `chat-markdown.js`. The page test now expects the four suggestion buttons.
+- Browser check with the fake transport (`evidence/chat/checks-fake.json`), no live request:
+  - The SYNTHETIC Markdown reply renders 3 `strong`, 2 numbered and 2 bulleted items, 1 `em` and 1 `code`, with no `**` left.
+  - A hostile reply shows its `<script>` and `<img onerror>` as text. No `script` or `img` element appears, and `window.__pwned` stays unset.
+  - After a long reply, the question sits 12 px from the top of the list.
+- The no-key check (`checks-nokey.json`) repeats ADR-056's checks on the new panel: keyboard path, focus return, sizes (suggestions 44 px tall, Send 48 × 48), no sideways scroll at 320, 375 and 1440 px, reduced motion and a clean console.
+- With the flag unset, `no`, `1` or `true`, the rendered pages and the `/api/chat` 404 are byte-identical to `main`, and so is the app bundle.
+- The full suite (225 tests), `check_starter.py` and `catalog.py --check` pass.
+
+### Interview explanation
+"Gemini answers in Markdown, so the widget turns a small, fixed part of it into real bold text and lists. It builds each element itself and puts the words in as plain text, so even a reply containing a script tag just shows up as text."
+
+### Possible interviewer follow-up
+**Q: Why not use a Markdown library?**
+Suggested answer: a library produces HTML, which then has to go through `innerHTML` and a sanitiser. The owner's rule is never `innerHTML`. The part of Markdown Gemini uses here is small enough to handle in under 70 lines, and a scan in the tests fails if anyone adds an HTML sink.

@@ -101,6 +101,7 @@ class Switch(ChatTest):
             self.assertIn('<label class="bc-sr" for="bc-input">', html)
             self.assertIn('maxlength="500"', html)
             self.assertIn('<div id="brew-chat" class="bc" hidden>', html)  # shown only once chat.js runs
+            self.assertEqual(html.count('<button type="button" class="bc-chip">'), 4)  # suggested first questions
         self.assertEqual(self.ask(client, LOCAL_Q).status_code, 200)
 
     def test_turning_it_on_only_adds_the_widget(self):
@@ -116,10 +117,13 @@ class Switch(ChatTest):
     def test_built_widget_files_exist_and_write_text_only(self):
         for name in ('chat.js', 'chat.css'):
             self.assertTrue((ROOT / 'static/dist' / name).is_file(), f'run npm run build in frontend/ ({name})')
-        for path in (ROOT / 'frontend/src/chat.js', ROOT / 'static/dist/chat.js'):
+        sources = sorted((ROOT / 'frontend/src').glob('chat*.js')) + [ROOT / 'static/dist/chat.js']
+        self.assertEqual([p.name for p in sources], ['chat-markdown.js', 'chat.js', 'chat.js'])
+        for path in sources:
             source = path.read_text(encoding='utf-8')
             self.assertIn('textContent', source)
-            for sink in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval('):
+            for sink in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'DOMParser',
+                         'createContextualFragment', 'srcdoc', '.href', 'setAttribute(\'on'):
                 self.assertNotIn(sink, source, f'{path.name} must never parse replies as HTML')
         css = (ROOT / 'frontend/src/chat.css').read_text(encoding='utf-8')
         self.assertIn('prefers-reduced-motion', css)

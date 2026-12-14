@@ -1,6 +1,8 @@
-// Optional Brew Buddy chat widget (DECISIONS.md ADR-056). Flask renders the markup and loads this file
+// Optional Brew Buddy chat widget (DECISIONS.md ADR-056, ADR-057). Flask renders the markup and loads this file
 // only when CHAT_ENABLED=yes. The browser sends only the question to /api/chat; brew.answer() and the
-// API key stay on the server. Every reply is written with textContent, never parsed as HTML.
+// API key stay on the server. Replies are never parsed as HTML: plain text goes in with textContent, and
+// the assistant's Markdown is rebuilt node by node from text nodes (chat-markdown.js).
+import {renderMarkdown} from './chat-markdown'
 import './chat.css'
 
 const LOCAL_ROUTES = ['health', 'tracking', 'health_tracking', 'clarify', 'unsupported'] // brew.LOCAL_ROUTES
@@ -31,34 +33,50 @@ function mount(root) {
     if (hadFocus) toggle.focus()
   }
 
-  // One message: a hidden speaker name for screen readers, the text, and an optional route label.
-  function add(kind, text, meta) {
-    const item = document.createElement('li')
-    item.className = 'bc-msg bc-' + kind
-    const body = document.createElement('p')
-    body.className = 'bc-text'
-    body.textContent = text
-    const speaker = document.createElement('span')
-    speaker.className = 'bc-sr'
-    speaker.textContent = kind === 'you' ? 'You: ' : 'Brew Buddy: '
-    body.prepend(speaker)
+  function element(tag, className, text) {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  // One message: a hidden speaker name for screen readers, the body, and an optional route label.
+  // Only the assistant's replies are read as Markdown; the visitor's own words stay plain text.
+  function add(kind, text, {markdown = false, label = null} = {}) {
+    const item = element('li', 'bc-msg bc-' + kind)
+    const body = element('div', 'bc-text')
+    body.append(element('span', 'bc-sr', kind === 'you' ? 'You: ' : 'Brew Buddy: '))
+    if (markdown) renderMarkdown(text, body)
+    else body.append(element('p', null, text))
     item.append(body)
-    if (meta) {
-      const label = document.createElement('p')
-      label.className = 'bc-meta'
-      label.textContent = meta
-      item.append(label)
-    }
+    if (label) item.append(element('p', 'bc-meta bc-meta-' + label.kind, label.text))
     log.append(item)
-    log.scrollTop = log.scrollHeight
     return item
   }
 
+  function typing() {
+    const item = element('li', 'bc-msg bc-bot bc-typing')
+    const body = element('div', 'bc-text')
+    const dots = element('span', 'bc-dots')
+    dots.setAttribute('aria-hidden', 'true')
+    dots.append(element('i'), element('i'), element('i'))
+    body.append(element('span', 'bc-sr', 'Brew Buddy: '), dots, element('span', 'bc-typing-text', 'typing…'))
+    item.append(body)
+    log.append(item)
+    return item
+  }
+
+  const toBottom = () => { log.scrollTop = log.scrollHeight }
+  // After a reply, show the question at the top with the start of the reply under it, so a long answer
+  // reads from its first line. A short exchange just ends at the bottom (scrollTop is capped).
+  const toStart = item => { log.scrollTop += item.getBoundingClientRect().top - log.getBoundingClientRect().top - 12 }
+
   // The route label, like the terminal chat: local routes never call a model.
   function routeLabel(data) {
-    if (LOCAL_ROUTES.includes(data.route)) return 'Answered locally, no AI call'
+    if (LOCAL_ROUTES.includes(data.route)) return {kind: 'local', text: 'Answered locally, no AI call'}
     const tokens = data.input_tokens
-    return 'AI answer · ' + (typeof tokens === 'number' ? tokens.toLocaleString('en-IN') + ' input tokens' : 'input tokens not reported')
+    return {kind: 'ai', text: 'AI answer · ' + (typeof tokens === 'number'
+      ? tokens.toLocaleString('en-IN') + ' input tokens' : 'input tokens not reported')}
   }
 
   async function ask(question) {
@@ -69,32 +87,36 @@ function mount(root) {
       })
       const data = await response.json().catch(() => ({}))
       if (response.ok && typeof data.answer === 'string') return ['bot', data.answer, routeLabel(data)]
-      if (typeof data.answer === 'string') return ['bot', data.answer, 'Not answered by AI this time'] // 503
-      return ['status', typeof data.error === 'string' ? data.error : OFFLINE] // 400, 403, 413, 415, 429
+      if (typeof data.answer === 'string') return ['bot', data.answer, {kind: 'off', text: 'Not answered by AI this time'}]
+      return ['status', typeof data.error === 'string' ? data.error : OFFLINE, null] // 400, 403, 413, 415, 429
     } catch {
-      return ['status', OFFLINE]
+      return ['status', OFFLINE, null]
     }
   }
 
-  form.addEventListener('submit', async event => {
-    event.preventDefault()
-    const question = input.value.trim()
+  async function submit(question) {
+    question = question.trim()
     if (!question || busy) return
     busy = true
     send.disabled = true
     form.setAttribute('aria-busy', 'true')
-    add('you', question)
+    find('.bc-suggest')?.remove() // suggestions are only for the first question
+    const asked = add('you', question)
     input.value = ''
-    const typing = add('bot bc-typing', 'typing…')
-    const [kind, text, meta] = await ask(question)
-    typing.remove()
-    add(kind, text, meta)
+    const waiting = typing()
+    toBottom()
+    const [kind, text, label] = await ask(question)
+    waiting.remove()
+    add(kind, text, {markdown: kind === 'bot', label})
+    toStart(asked)
     busy = false
     send.disabled = false
     form.removeAttribute('aria-busy')
     if (!panel.hidden) input.focus()
-  })
+  }
 
+  form.addEventListener('submit', event => { event.preventDefault(); submit(input.value) })
+  for (const chip of root.querySelectorAll('.bc-chip')) chip.addEventListener('click', () => submit(chip.textContent))
   toggle.addEventListener('click', open)
   close.addEventListener('click', shut)
   document.addEventListener('keydown', event => {

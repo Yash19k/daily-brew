@@ -57,6 +57,7 @@ The storefront can show a small Brew Buddy chat button at the bottom right ([ADR
 
 - **Turn it on.** Add `CHAT_ENABLED=yes` to `.env`, or set it in the shell (`$env:CHAT_ENABLED='yes'`), then run `.venv\Scripts\python -X utf8 app.py`.
 - **How it works.** The browser posts only the question to Flask's `POST /api/chat`. Flask calls the same `brew.answer(question)` that was measured, unchanged, so the API key never reaches the page. Each reply carries a label, either "Answered locally, no AI call" or "AI answer · N input tokens".
+- **Formatting.** Gemini answers in Markdown, so the widget shows bold text, lists, italics and code from a small, fixed subset. It builds each element itself and puts the words in as plain text, so a reply is never parsed as HTML. Links, images and tables stay as plain text ([ADR-057](DECISIONS.md)). Four suggested questions help a first-time visitor start.
 - **AI answers need the free tier.** Order, health, clarification and unsupported questions always answer locally. Questions that need the model run only when `PROVIDER=gemini` and you have set `FREE_TIER_NO_BILLING=yes`, the same rule as the live runs ([ADR-054](DECISIONS.md)). Otherwise, for example without a key, the widget says AI answers aren't available and sends nothing.
 - **Limits.**
   - Questions are 1–500 characters.

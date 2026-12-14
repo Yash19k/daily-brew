@@ -47,6 +47,7 @@
         52
       ],
       ".bc-close": "not shown",
+      ".bc-chip": "not shown",
       ".bc-input": "not shown",
       ".bc-send": "not shown"
     },
@@ -63,15 +64,25 @@
         44,
         44
       ],
+      ".bc-chip": [
+        283,
+        44
+      ],
       ".bc-input": [
-        277,
+        317,
         48
       ],
       ".bc-send": [
-        73,
+        48,
         48
       ]
     },
+    "suggestions before the first question": [
+      "How long does an opened bottle keep?",
+      "How much caffeine is in one bottle?",
+      "Is there a discount code right now?",
+      "Where's my order?"
+    ],
     "while waiting (nokey)": {
       "typing": true,
       "typingText": "Brew Buddy: typing…",
@@ -85,6 +96,7 @@
       "sendDisabled": false,
       "focus": "input#bc-input.bc-input"
     },
+    "suggestions after the first question": 0,
     "model-route answer, no key (1440)": {
       "kind": "bc-msg bc-bot",
       "text": "Brew Buddy: AI answers aren't available on this demo right now. Questions about your order or your health still get a local answer.",
@@ -139,6 +151,7 @@
         56
       ],
       ".bc-close": "not shown",
+      ".bc-chip": "not shown",
       ".bc-input": "not shown",
       ".bc-send": "not shown"
     },
@@ -147,6 +160,16 @@
       "expanded": "true",
       "toggleShown": false,
       "focus": "input#bc-input.bc-input"
+    },
+    "overflow welcome (375)": {
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "panel": [
+        8,
+        367
+      ],
+      "toggle": null
     },
     "local answer (375)": {
       "kind": "bc-msg bc-bot",
@@ -178,12 +201,13 @@
         44,
         44
       ],
+      ".bc-chip": "not shown",
       ".bc-input": [
-        252,
+        277,
         48
       ],
       ".bc-send": [
-        73,
+        48,
         48
       ]
     },
@@ -233,6 +257,7 @@
     "chat-1440-closed.png",
     "chat-1440-open.png",
     "chat-375-closed.png",
+    "chat-375-welcome.png",
     "chat-375-open.png",
     "chat-320-rate-limit.png"
   ],

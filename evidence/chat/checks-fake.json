@@ -4,27 +4,92 @@
     "while waiting (fake)": {
       "typing": true,
       "typingText": "Brew Buddy: typing…",
+      "dots": 3,
       "sendDisabled": true,
-      "ariaBusy": "true"
+      "ariaBusy": "true",
+      "suggestionsLeft": 0
     },
-    "fake-transport answer (375)": {
-      "kind": "bc-msg bc-bot",
-      "text": "Brew Buddy: SYNTHETIC reply from the fake transport. No request was sent; this only shows the AI label.",
-      "meta": "AI answer · 1,500 input tokens",
-      "sendDisabled": false,
-      "focus": "input#bc-input.bc-input"
+    "suggestion sent by keyboard (375)": "How long does an opened bottle keep?",
+    "Markdown answer rendered (375)": {
+      "paragraphs": 1,
+      "strong": [
+        "Daily Brew Classic Cold Brew",
+        "Daily Brew Hazelnut Cold Brew",
+        "Storage:"
+      ],
+      "ol": 2,
+      "ul": 2,
+      "em": [
+        "7 days"
+      ],
+      "code": [
+        "BREW15"
+      ],
+      "rawAsterisks": false,
+      "meta": "AI answer · 256 input tokens",
+      "scriptsInLog": 0,
+      "pwned": null,
+      "text": "Brew Buddy: SYNTHETIC reply from the fake transport (no request was sent), written in the Markdown shape Gemini uses:Daily Brew Classic Cold Brew (200 ml × 6 pa"
     },
-    "local answer on Hazelnut (1440)": {
+    "scroll after a long answer (375)": {
+      "questionTopInLog": 12,
+      "atBottom": false
+    },
+    "overflow with Markdown answer (375)": {
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "panel": [
+        8,
+        367
+      ],
+      "toggle": null
+    },
+    "injection answer stays text (375)": {
       "kind": "bc-msg bc-bot",
-      "text": "Brew Buddy: I'm sorry for the trouble with your order. I can't see order status here. Please share your order number with our support team for help. You can find it in the confirmation email or message sent after checkout.",
-      "meta": "Answered locally, no AI call",
+      "text": "Brew Buddy: SYNTHETIC bold then <script>window.__pwned=1</script> <img src=x onerror=\"window.__pwned=2\">",
+      "meta": "AI answer · 256 input tokens",
       "sendDisabled": false,
-      "focus": "input#bc-input.bc-input"
+      "focus": "input#bc-input.bc-input",
+      "paragraphs": 1,
+      "strong": [
+        "bold"
+      ],
+      "ol": 0,
+      "ul": 0,
+      "em": [],
+      "code": [],
+      "rawAsterisks": false,
+      "scriptsInLog": 0,
+      "pwned": null
+    },
+    "suggestion on Hazelnut (1440)": "How long does an opened bottle keep?",
+    "Markdown answer rendered (1440)": {
+      "paragraphs": 1,
+      "strong": [
+        "Daily Brew Classic Cold Brew",
+        "Daily Brew Hazelnut Cold Brew",
+        "Storage:"
+      ],
+      "ol": 2,
+      "ul": 2,
+      "em": [
+        "7 days"
+      ],
+      "code": [
+        "BREW15"
+      ],
+      "rawAsterisks": false,
+      "meta": "AI answer · 256 input tokens",
+      "scriptsInLog": 0,
+      "pwned": null,
+      "text": "Brew Buddy: SYNTHETIC reply from the fake transport (no request was sent), written in the Markdown shape Gemini uses:Daily Brew Classic Cold Brew (200 ml × 6 pa"
     }
   },
   "screenshots": [
     "chat-375-typing.png",
-    "chat-375-fake-ai-label.png",
+    "chat-375-markdown.png",
+    "chat-1440-hazelnut-welcome.png",
     "chat-1440-hazelnut-open.png"
   ],
   "console": []
