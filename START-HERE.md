@@ -1,17 +1,19 @@
-# Daily Brew | reviewed starter v2
+# Daily Brew | start here
 
-Extract the folder, open PowerShell in Daily-Brew next to CLAUDE.md and use Python 3.11+. Keep the original ZIP separately. This is a private working kit. It includes code and AI-authored draft facts. Review them, retain this review session in your AI history and describe your own contributions honestly. Do not submit the kit as completed work.
+This project began from the employer's "reviewed starter v2" kit. The kit's original instructions are kept unchanged in commit `63164cd` (`git show 63164cd:START-HERE.md`). Since then, Parts B and A have been built, measured and documented.
+
+**Reviewers.** Read the [README](README.md): overview, screenshots, setup in under five minutes, results and limitations. The decision record is [DECISIONS.md](DECISIONS.md), and AI use is in [AI_NOTES.md](AI_NOTES.md).
+
+**Quick check.** From this folder, with Python 3.11+ and no dependencies:
 
 ```powershell
 python -X utf8 tools/check_starter.py
-python -X utf8 -m unittest -v
-python -X utf8 tools/probe.py
+python -X utf8 catalog.py --check
+python -X utf8 -m unittest
 ```
 
-The first two should pass without dependencies. The last prints two candidate rankings for each prompt, including unsafe or unhelpful matches. Explain questions 5, 10 and 11 before coding. Check the content, budget and exact five-day deadline from the email. If you already collected outputs on v1, retain them separately. Use one unchanged question version for every pair. The v2 set was revised before any live run here.
+The storefront and chat tests skip without Flask. To run the site, follow the README's setup.
 
-If starting in an empty folder outside another repo, run git init. Inspect git status and the staged diff before committing this clean starter. Keep your Git history. Read docs/ARCHITECTURE.md. Start Claude Code in this directory and paste the contents of prompts/KICKOFF.txt. It directs Claude to implement prompts/00-START.md. Continue one section of prompts/01-PHASES.md at a time. The project commands /brew-plan, /brew-eval, /brew-ui and /brew-audit are optional reviews. If unavailable, give the corresponding .claude/skills/brew-*/SKILL.md to Claude as text. No plugin installation needed.
+**AI sessions continuing the work.** Read [CLAUDE.md](CLAUDE.md) and then [docs/HANDOFF.md](docs/HANDOFF.md). The API budget is strictly ₹0, the frozen evaluation inputs must not change, and only the owner starts live model calls.
 
-After each session export to a fresh file in private-logs/ or an outside private folder. Review locally for secrets and personal data. Put genuine redacted copies in ai-logs/ and mark redactions. Never use a summary as an implementation transcript. Save this planning and audit history too. Keep the employer's PDF private.
-
-Before paid work, verify model access, dated prices, currency conversion and your remaining budget. The supplied .env.example is only a schema. Never paste a key in chat or a recording. Demo and evaluation are separate. No paid code is connected in this kit. See README for what remains.
+**Session logs.** Export each session to `private-logs/` or a private folder outside the repository. Review it locally for secrets and personal data, then put genuine redacted copies in `ai-logs/` and mark the redactions. Never use a summary as an implementation transcript.

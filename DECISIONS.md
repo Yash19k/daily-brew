@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run, an optional storefront chat widget was built on branch `feature/chat-widget`. It is off by default and leaves the measured code unchanged (ADR-056). At the owner's request, its replies now show a safe Markdown subset (bold, lists) and the panel was redesigned (ADR-057). The owner had both merged to `main` on 2026-12-15 ("push it to main").
+Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). Phase 5 is done except the owner's own items (Open decisions).
 
 ## Contents
 
@@ -89,6 +89,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-055](#adr-055--the-ai-ran-the-smoke-request-at-the-owners-request) | The AI ran the smoke request at the owner's request | Phase 4 | Accepted |
 | [ADR-056](#adr-056--an-optional-storefront-chat-widget-over-the-unchanged-brewanswer-off-by-default) | An optional storefront chat widget over the unchanged brew.answer, off by default | After the measured run | Accepted (merged to `main` at the owner's request) |
 | [ADR-057](#adr-057--show-brew-buddys-replies-as-safe-markdown-and-redesign-the-chat-panel) | Show Brew Buddy's replies as safe Markdown and redesign the chat panel | After the measured run | Accepted (extends ADR-056; merged to `main` at the owner's request) |
+| [ADR-058](#adr-058--keep-the-published-run-the-chat-safeguards-and-the-offer-dates-unchanged) | Keep the published run, the chat safeguards and the offer dates unchanged | Phase 5 | Accepted |
 
 ## Most important decisions
 
@@ -103,14 +104,13 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | Item | Question for the owner | Entry |
 | --- | --- | --- |
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
-| Phase 4 live run | Re-check Gemini's terms, prices and free quota on the day; confirm no billing account; then run the smoke and paired commands in docs/PHASE4-RUN.md and grade all 30 answers yourself. | ADR-053, ADR-054 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
 | Phase 3 review | Review the built storefront, including ADR-052's departure from CLAUDE.md's "plain CSS and JS" (Vite, three.js, a committed bundle). | ADR-051, ADR-052 |
 | Phase 2 closeout | Review the closeout corrections; HANDOFF §1 records them as not yet reviewed by you. | ADR-038 to ADR-047 |
 | AI logs | AI_NOTES.md was completed by the owner on 2026-12-15 (three incidents; the independent choice is the kb-013 rule, ADR-038, instead of Part A over Part C). Still open: export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
-| Offer dates | `config/offer.json` ends at 2027-01-01 00:00 +05:30. After that a reviewer sees no banner unless the dates change; changing them is your decision, not a demo trick. | ADR-051 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
-| Chat widget | Merged to `main` at your request on 2026-12-15. Still open: whether its free-tier model check, which you did not ask for, should stay, and whether the Markdown renderer (elements built one by one with text inside, never `innerHTML`) meets your "render with textContent" rule. | ADR-056, ADR-057 |
+| Time spent | Write your actual time spent in the README's "Time spent" section. | — |
+| Submission | Send the GitHub URL, video URL and log location through the employer's channel (docs/SUBMISSION.md). | — |
 
 ## Decisions by category
 
@@ -118,7 +118,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
-- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055.
+- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055, ADR-058.
 - **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056, ADR-057.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
@@ -1966,7 +1966,7 @@ Suggested answer: CLAUDE.md is loaded automatically and points to it. Its checkp
 - **Category:** Frontend and UI/UX
 - **Status:** Superseded by ADR-052
 - **Decision maker:** AI (direction chosen under the owner's Phase 3 brief: "Choose one strong design direction and execute it"); owner review pending at the Phase 3 checkpoint
-- **Related files:** [templates/product.html](templates/product.html), [static/site.css](static/site.css), [tools/artwork.py](tools/artwork.py), `static/classic.svg`, `static/hazelnut.svg`
+- **Related files:** [templates/product.html](templates/product.html), `static/site.css` and `tools/artwork.py` (both removed in c280462), `static/classic.svg`, `static/hazelnut.svg`
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-050" -- DECISIONS.md`)
 
 ### Problem
@@ -2231,7 +2231,7 @@ Suggested answer: this request reported no thinking tokens, so it does not answe
 - **Date:** 2026-12-14
 - **Phase:** After the measured run (optional feature)
 - **Category:** Frontend and UI/UX
-- **Status:** Accepted. Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). The free-tier model check is still open for the owner (Open decisions).
+- **Status:** Accepted. Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). On 2026-12-15 the owner kept the free-tier model check (ADR-058).
 - **Decision maker:** Owner (the request); AI (the design)
 - **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [frontend/vite.config.js](frontend/vite.config.js), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-056" -- DECISIONS.md`)
@@ -2313,7 +2313,7 @@ Suggested answer: the adapter has no spend guard of its own, and a public page c
 - **Date:** 2026-12-14
 - **Phase:** After the measured run (optional feature)
 - **Category:** Frontend and UI/UX
-- **Status:** Accepted (extends ADR-056). Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). Whether the renderer meets the owner's "textContent" rule is still open (Open decisions).
+- **Status:** Accepted (extends ADR-056). Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). The owner's "textContent" question is settled by ADR-058.
 - **Decision maker:** Owner (the request); AI (the design)
 - **Related files:** [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [templates/product.html](templates/product.html), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-057" -- DECISIONS.md`)
@@ -2380,3 +2380,52 @@ Documented: the owner's message above. Retrospective (AI):
 ### Possible interviewer follow-up
 **Q: Why not use a Markdown library?**
 Suggested answer: a library produces HTML, which then has to go through `innerHTML` and a sanitiser. The owner's rule is never `innerHTML`. The part of Markdown Gemini uses here is small enough to handle in under 70 lines, and a scan in the tests fails if anyone adds an HTML sink.
+
+## ADR-058 — Keep the published run, the chat safeguards and the offer dates unchanged
+
+- **Date:** 2026-12-15
+- **Phase:** Phase 5
+- **Category:** Evaluation and cost optimization
+- **Status:** Accepted
+- **Decision maker:** Owner (the decisions); AI (the renderer check and the documentation)
+- **Related files:** [README.md](README.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md), [docs/HANDOFF.md](docs/HANDOFF.md), [docs/PHASE5.md](docs/PHASE5.md), [CLAUDE.md](CLAUDE.md), [START-HERE.md](START-HERE.md), [config/offer.json](config/offer.json), [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-058" -- DECISIONS.md`)
+
+### Problem
+Three items were open after the graded run. Should question 8 be fixed and rerun before submission? Should the chat widget keep the free-tier model check the AI added (ADR-056), and does its Markdown renderer meet the owner's "render with textContent" rule (ADR-057)? Should the offer, which ends on 2027-01-01, be extended so reviewers still see the banner (ADR-051)?
+
+### Options considered
+1. Fix the tracking reply and rerun before submission. Rejected by the owner.
+2. Drop the free-tier check from the widget. Rejected by the owner.
+3. Extend the offer dates. Rejected by the owner.
+4. Keep all three as they are, and document how to verify them (chosen).
+
+### Final decision
+Owner message, 2026-12-15:
+- **The run.** "Keep the existing published benchmark unchanged. Preserve Q8 as a documented regression. Do not rerun the evaluation or manipulate the results. Keep the strict ₹0 API spending requirement."
+- **The widget.** "Keep the optional widget and free-tier model safeguards. Verify that Markdown rendering uses safe DOM construction and text nodes for untrusted content. Do not allow raw model-generated HTML."
+- **The offer.** "Keep the original configured offer dates. Do not extend the campaign artificially. Document how reviewers can verify the date boundaries."
+- **The next-week plan.** The owner listed seven items for the README: the Q8 handoff, wider independent evaluation, Hinglish and ambiguous intent, mobile WebGL on physical devices, the static fallback, Dubai localization and privacy safeguards.
+- **Instruction files.** The owner asked for CLAUDE.md and START-HERE.md to be brought up to date.
+
+The AI checked the renderer against the owner's wording on 2026-12-15. `chat-markdown.js` calls `createElement` only with the fixed tags `p`, `br`, `ul`, `ol`, `li`, `strong`, `em` and `code`. Model text enters only through `append` of a string or `textContent`, both of which create text nodes, and no attribute is set from model text (`list.start` takes a number). The built `static/dist/chat.js` contains no `innerHTML`. `test_chat.py` fails if an HTML sink appears in the chat sources.
+
+### Reasoning
+Documented: the owner's message above. Retrospective (AI): rerunning after seeing the grades would turn the frozen questions into tuning data. Keeping the regression visible is the honest result, and a fix belongs in a new version measured on a held-out set (docs/PHASE5.md). The offer's end-exclusive boundary is itself behaviour under test, so the fixture clock demonstrates it without changing live dates (ARCHITECTURE §04).
+
+### Trade-offs
+- **Question 8 stays failed** in the published result, and the optimized arm cannot claim unchanged quality.
+- **No banner after 2027-01-01** on the real page. Reviewers see it with `DAILY_BREW_NOW` (README, "Offer dates and how to verify them").
+- **No live chat answers without the free tier.** A reviewer without a Gemini key sees only local answers.
+
+### Evidence
+- `python -X utf8 tools/report.py evidence/runs/run-20261214T140240Z` reproduces the README table.
+- The renderer source and the `test_chat.py` sink scan; the browser checks in `evidence/chat/checks-fake.json`, where a hostile reply's `<script>` and `<img onerror>` show as text.
+- `test_storefront.py`: `test_oracle_instants` and `test_bad_configs_hide_the_offer_but_keep_the_product`.
+
+### Interview explanation
+"After grading, I kept the result as measured, including the one regression. Changing the code and rerunning on the same 15 questions would have tuned to the test. The fix is my first next-week item, measured as a new version."
+
+### Possible interviewer follow-up
+**Q: Why not just fix question 8 before submitting?**
+Suggested answer: the 15 questions were already known while building, and I'd now seen the grades. A fix tested on the same questions would show only that it passes those questions. It should be measured on fresh questions as a new version, with this run kept for comparison.

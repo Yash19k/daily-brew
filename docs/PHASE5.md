@@ -1,6 +1,6 @@
 # Phase 5: evidence, README, audit and video
 
-Prepared on 2026-12-14, **before any live run**. The owner's Phase 5 instructions (prompts/01-PHASES.md):
+Prepared on 2026-12-14 before the live run, then completed after the owner graded it. Updated 2026-12-15 after the final documentation pass (ADR-058). The owner's Phase 5 instructions (prompts/01-PHASES.md):
 
 > Inspect the sanitized run, recompute metrics with tools/report.py and independently trace one billed row and one local route. List grade changes and any unsafe answer. Put the measured table, formula, sample limitations and next-week plan into README. Run /brew-audit. Flag missing evidence, avoid writing my own decisions for me, and prepare a 4:45 video outline using a genuine documented mistake. No publishing or sending. Finish with a small live extension for me to practise.
 
@@ -13,10 +13,12 @@ Prepared on 2026-12-14, **before any live run**. The owner's Phase 5 instruction
 | Trace one billed row and one local route | Done (below) | — |
 | Grade changes and unsafe answers | Done: question 8 regressed, none improved, and the owner's reasons flag no unsafe answer | — |
 | README: measured table | Done (README, "Results") | — |
-| README: formula and sample limitations | Done (README, "Results pending") | — |
-| README: next-week plan | **Owner** | The owner chooses. Candidates are below. |
-| /brew-audit | Done as an independent read-only review. Findings are below. | The owner can rerun `/brew-audit` after the live run. |
-| 4:45 video outline | Drafted below. The mistake segment is for the owner to choose. | The recording itself is the owner's. |
+| README: formula and sample limitations | Done (README, "Cost calculation and method" and "Limits of this sample") | — |
+| README: next-week plan | Done: the owner chose the seven items on 2026-12-15 (README, "With another week"; ADR-058) | — |
+| /brew-audit | Done as an independent read-only review. Findings are below. | The owner can rerun `/brew-audit` as a command. |
+| 4:45 video outline | Drafted below. The mistake segment is for the owner to choose; AI_NOTES.md now has three. | The recording itself is the owner's. |
+| AI_NOTES.md | Done: written by the owner, facts checked against the repository (2026-12-15) | — |
+| Final documentation pass | Done (2026-12-15, ADR-058): README rewritten for reviewers, details moved to [IMPLEMENTATION.md](IMPLEMENTATION.md), status lines updated | — |
 | Practice extension | Below. | — |
 | Clean-clone setup | Tested: 24 s from `git clone` to a visible page, with a warm pip cache (README). | — |
 
@@ -32,7 +34,9 @@ Prepared on 2026-12-14, **before any live run**. The owner's Phase 5 instruction
 - **The record.** Route `tracking`. Zero input, cached and output tokens, model ID null, 0 provider calls and 0.0134 s measured.
 - **The check.** `brew.plan()` run offline gives the same route and the identical reply text.
 
-## Question 8 regression: broad cause and candidate fix (the owner decides)
+## Question 8 regression: broad cause and candidate fix
+
+On 2026-12-15 the owner kept the published run unchanged, with question 8 as a documented regression (ADR-058). The fix below is the first next-week item, for a new version.
 
 **What failed**
 - **The fixed reply.** The tracking route answers every "where is my order" complaint that has no order number with one fixed reply. That reply tells the customer to "share your order number with our support team for help".
@@ -105,16 +109,17 @@ The audit followed `.claude/skills/brew-audit/SKILL.md`.
 - A `ResourceWarning` in `test_gemini.py` is fixed.
 - The clean-clone setup was tested.
 
-**Left for the owner:**
-- **Run and grades.** The live runs and 30 grades (B1, B3, B4).
+**Left for the owner (as of 2026-12-15):**
 - **Your own writing.**
-  - The three AI incidents and the personal decision in AI_NOTES.md.
-  - The Claude Code session-log export to `ai-logs/`, which also backs the quoted owner messages in ADR-045 to ADR-053.
+  - The Claude Code session-log export to `ai-logs/`, which also backs the quoted owner messages in ADR-045 to ADR-058.
   - The video.
-  - The time spent and the "another week" section.
+  - The README's "Time spent" section.
 - **Reviews.**
-  - The Phase 3 review.
-  - Whether `CLAUDE.md`'s phase-gate lines and `START-HERE.md` (the employer kit's "private working kit… Do not submit" note) should be updated. Both are instruction files, so they were not edited.
+  - The Phase 3 review, including ADR-052's departure from "plain CSS and JS".
+  - The Phase 2 closeout corrections (ADR-038 to ADR-047).
+  - The AI-drafted KB entries kb-006 to kb-015.
+- **The held-out set,** written after the code freeze.
+- **The submission** (docs/SUBMISSION.md).
 
 **Not checked:**
 - 768 px screenshots.
@@ -129,7 +134,9 @@ The audit followed `.claude/skills/brew-audit/SKILL.md`.
 2. What stops a paid run if `FREE_TIER_NO_BILLING=yes` is wrong, and how do thinking tokens affect the 220-token cap and the cost (ADR-053, ADR-054)?
 3. Q10 used to choose kb-004 over kb-013 by ID order. How does ranking work now (ADR-025, ADR-038)? And why ship Vite and three.js when the rules said plain CSS and JS (ADR-052)?
 
-## Next-week plan: candidates (the owner chooses and words it)
+## Next-week plan: earlier candidates
+
+The owner's chosen plan is in the README, "With another week" (ADR-058). These were the AI's candidates before that:
 
 - Write and run the held-out question set, then measure false refusals from the concept table (HANDOFF §5).
 - Close the known redaction gaps: spelled-out emails and IDs with spaces (DECISIONS.md).

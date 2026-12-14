@@ -1,6 +1,6 @@
-# Session handoff — Daily Brew, 2026-12-14
+# Session handoff — Daily Brew, updated 2026-12-15
 
-Written at the end of the Phase 2 closeout session, so that a fresh Claude Code session can start Phase 3 without the earlier conversation. Facts here were checked against the repository on the date above. When this file and the code disagree, trust the code and the tests, then fix this file.
+First written at the end of the Phase 2 closeout session, and updated at each checkpoint since, so that a fresh Claude Code session can continue without the earlier conversation. Last updated after the final documentation pass on 2026-12-15 (ADR-058). Facts here were checked against the repository on that date. When this file and the code disagree, trust the code and the tests, then fix this file.
 
 ## 0. Read this first, in this order
 
@@ -8,7 +8,7 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 2. This file.
 3. [DECISIONS.md](../DECISIONS.md): the index, "Open decisions needing the owner", and every entry from ADR-038 on.
 4. [docs/ARCHITECTURE.md](ARCHITECTURE.md) §01 (acceptance table), §03 (mobile shopping) and §04 (data and time).
-5. [docs/CONTENT.md](CONTENT.md) (content contract and the offer test oracle) and [prompts/01-PHASES.md](../prompts/01-PHASES.md), "Phase 3 | A".
+5. [docs/PHASE5.md](PHASE5.md) (evidence status and what is left for the owner) and [docs/IMPLEMENTATION.md](IMPLEMENTATION.md) (implementation details).
 6. Run the checks in §9 before changing anything.
 
 ## 1. Where the project stands
@@ -16,11 +16,11 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 | Phase | State | Owner checkpoint |
 | --- | --- | --- |
 | 1. Provider and baseline | Built and tested offline. `baseline.call_llm` → [provider.py](../provider.py): OpenAI Responses API, or Gemini `generateContent` when `PROVIDER=gemini` (ADR-053). | Approved |
-| 2. Brew Buddy (Part B) | Built offline, then the closeout corrections below. No live run. | Approved for offline implementation. The closeout corrections were done in this session and have not been reviewed by the owner yet. |
+| 2. Brew Buddy (Part B) | Built offline, then the closeout corrections below. Measured in Phase 4. | Approved for offline implementation. The closeout corrections were done in this session and have not been reviewed by the owner yet. |
 | 3. Storefront (Part A) | **Built offline (2026-12-14).** Flask + one Jinja template serving the owner's 3D prototype design (ADR-052), driven by the validated JSON and offer config. | Pending: the owner's Phase 3 review. |
-| 4. Freeze and measure | **Prepared offline (2026-12-14).** The owner chose Gemini Flash-Lite (ADR-053). Gemini adapter, free-tier budget rule (ADR-054), stale-KB preflight and owner run sheet [docs/PHASE4-RUN.md](PHASE4-RUN.md). No live call. | Pending: the owner's day-of checks, smoke run, starter and paired runs, and 30 grades. |
-| 5. Evidence and video | Not started. | — |
-| Optional chat widget | **Built offline (2026-12-14, ADR-056, ADR-057) and merged to `main` at the owner's request (2026-12-15).** Off unless `CHAT_ENABLED=yes`; `POST /api/chat` calls the unchanged `brew.answer`. Replies show safe Markdown, and the panel was redesigned at the owner's request. The AI sent no live request. | Open: the owner's view on the free-tier model check and on the renderer's reading of the "textContent" rule. |
+| 4. Freeze and measure | **Done (2026-12-14).** Gemini Flash-Lite on the free tier (ADR-053, ADR-054). Starter and paired runs complete; run-20261214T140240Z graded by the owner and published in `evidence/`. | Graded by the owner. The owner kept the run unchanged, with Q8 as a documented regression (ADR-058). |
+| 5. Evidence and video | **Done except the owner's items (2026-12-15).** Published evidence, README table and method, traces, audit, video outline, AI_NOTES.md (written by the owner) and the final documentation pass (ADR-058). | Open: session logs, video, time spent, reviews, held-out set ([PHASE5.md](PHASE5.md)). |
+| Optional chat widget | **Built offline (2026-12-14, ADR-056, ADR-057) and merged to `main` at the owner's request (2026-12-15).** Off unless `CHAT_ENABLED=yes`; `POST /api/chat` calls the unchanged `brew.answer`. Replies show safe Markdown, and the panel was redesigned at the owner's request. The AI sent no live request. | Settled: the owner kept the widget and its free-tier safeguards, and the renderer was checked against the owner's "safe DOM construction and text nodes" wording (ADR-058). |
 
 On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. Live runs on 2026-12-14, sent by the AI at the owner's request, with unchanged settings:
 - **Starter baseline.** Three attempts failed on 30 s read timeouts; their traces are in the ignored `results/starter-failed-attempt{1,2,3}-calls.txt`. The fourth completed all 15 requests and is archived in `results/starter-20261214T140916Z/`.
@@ -36,8 +36,8 @@ The owner asked for a storefront chat widget over `brew.answer(question)`, uncha
 - **What changed.** `app.py`, `templates/product.html`, `frontend/src/chat.js`, `chat-markdown.js` (the safe Markdown renderer) and `chat.css`, `frontend/vite.config.js` (a second entry) and the rebuilt `static/dist/`, which adds `chat.js` and `chat.css` and a new `build-stamp.json`. Also `test_chat.py`, `evidence/chat/` and the docs.
 - **What did not change.** The measured code (`brew.py`, `routing.py`, `retrieval.py`, `baseline.py`, `provider.py`, `catalog.py`, `evaluate.py`, `kb/`, `eval/`).
 - **Flag off.** The pages, `app.js`, `app.css` and every lazy chunk are byte-identical to `main`, and `/api/chat` is a 404.
-- **Model routes.** They run only under the ADR-054 free-tier rule (`PROVIDER=gemini` plus the owner's `FREE_TIER_NO_BILLING=yes`). The owner did not ask for this check: the AI added it for ADR-045, and the owner should confirm it.
-- **Markdown and the "textContent" rule.** The owner's rule was "Render all replies with textContent, never innerHTML". The renderer never uses `innerHTML` and puts all text in as text nodes, but it does create `strong`, `ul` and similar elements. The owner should confirm that reading of the rule (ADR-057).
+- **Model routes.** They run only under the ADR-054 free-tier rule (`PROVIDER=gemini` plus the owner's `FREE_TIER_NO_BILLING=yes`). The AI added this check for ADR-045; the owner kept it on 2026-12-15 (ADR-058).
+- **Markdown and the "textContent" rule.** The owner's rule was "Render all replies with textContent, never innerHTML". The renderer never uses `innerHTML` and puts all text in as text nodes, but it does create `strong`, `ul` and similar elements. On 2026-12-15 the owner stated the rule as "safe DOM construction and text nodes for untrusted content", and the AI checked the renderer against it (ADR-058).
 - **Verification.** Tested offline with the network guard and the fake Gemini transport. Browser checks used a launcher that never read `.env` and blocked every non-loopback connection.
 - **Commits.** Built on `feature/chat-widget` (77e1be5, 2fbb1f1). The owner had it fast-forwarded into `main` and pushed on 2026-12-15 ("push it to main").
 
@@ -67,7 +67,7 @@ Two independent subagents reviewed the corrections, one for privacy and one for 
 - **No fabrication.** No invented results, grades, prices, logs, transcripts, reviews presented as real, or owner reasoning. Fill no grades. Generate no held-out set. Label development cases as development cases.
 - **Scope.** Parts B and A only. No Part C, checkout, cart, authentication, dashboards, vector database, LLM judge, agent framework or deployment. No chat on the storefront by default (ARCHITECTURE §02, §09): the optional widget (ADR-056, ADR-057) stays off unless `CHAT_ENABLED=yes`, and must never change the measured code.
 - **Privacy.** Do not read `.env`, `private-logs/`, `results/` or `raw-runs/`. Personal identifiers never reach a provider.
-- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-058**.
+- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-059**.
 - **No line-count refactors** and **no growing the vocabulary table** to chase misses (ADR-043).
 
 ## 3. Requirements: completed and pending
@@ -78,12 +78,12 @@ From ARCHITECTURE §01. "Offline" means verified by tests without any model call
 | --- | --- | --- | --- |
 | B1 | Five original facts plus 12 additions; the employer baseline runs | Done | `check_starter.py` locks the seeds. Starter run published: `evidence/starter/starter-20261214T140916Z/`. |
 | B2 | 15 frozen questions, one criterion each | Done | `eval/` is intact and hash-locked. |
-| B3 | A lower-cost strategy | Built | `brew.py`: local routes plus selected evidence. Savings are unmeasured. |
+| B3 | A lower-cost strategy | Done | `brew.py`: local routes plus selected evidence. Measured: ₹38.98 → ₹11.61 per 1,000 questions at list price, 15/15 → 14/15 good answers. |
 | B4 | Same questions, 30 personal verdicts, honest metrics | Done | `evaluate.py`, `tools/report.py`. Done: run-20261214T140240Z, 30 owner grades, the README table. |
 | A1 | Two JSON files, one layout | Done offline | `products/*.json` → `catalog.products()` → `app.py` → `templates/product.html` → `frontend/src/` (built to `static/dist/`). |
 | A2 | Classic: 200 ml × 6, ₹540, MRP ₹600, three benefits, ingredients, serving, four FAQs, reviews | Done offline | `catalog.py` and `test_storefront.py`; screenshots in `evidence/phase3/`. |
 | A3 | Config-controlled offer with automatic start and expiry | Done offline | Server state plus a clamped client timer (ADR-051); both transitions checked in headless Edge with the fixture clock. |
-| S1 | Repo, session logs, AI notes, README, recording | Partly done | The repo is public. `AI_NOTES.md` incidents and personal reasoning are the owner's to write. `ai-logs/` has only planning excerpts. The recording is not made. |
+| S1 | Repo, session logs, AI notes, README, recording | Partly done | The repo is public. The README is final except the owner's time spent. `AI_NOTES.md` is written by the owner. `ai-logs/` has only planning, review and prototype logs: the Claude Code session export is the owner's. The recording is not made. |
 
 ## 4. Architecture in one page
 
@@ -122,17 +122,18 @@ Privacy (ADR-042):
 - The baseline arm sends questions unredacted. It is the employer's control.
 
 Measurement:
-- No live run, no grades and no held-out set exist.
-- The Gemini adapter (ADR-053) has only been tested against a fake transport; the owner's smoke request is its first real response.
+- One run, 15 known questions, one grader (README, "Limits of this sample"). No held-out set exists yet; the owner writes it.
+- Question 8 regressed and is kept as measured (ADR-058). A fix is a new version with a new run (docs/PHASE5.md).
 - The OpenAI model default `gpt-5.4-nano` is deprecated and shuts down on 2027-04-01 (docs/SOURCES.md).
 
 Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - a review of the AI-drafted KB entries kb-006–kb-015;
 - session-log export to `ai-logs/`;
 - the held-out set;
-- the Phase 4 live runs and 30 grades (docs/PHASE4-RUN.md), then Phase 5 (docs/PHASE5.md);
 - the 4:45 video;
-- the chat widget (merged): decide on the free-tier model check and on the Markdown renderer's reading of the "textContent" rule (ADR-056, ADR-057).
+- the README's "Time spent" section;
+- the Phase 2 closeout and Phase 3 reviews;
+- the submission (docs/SUBMISSION.md).
 
 Environment: Flask 3.1.3 is installed in `.venv` (`requirements.txt`, `constraints.txt`). Node is installed. `frontend/node_modules` is local and ignored. Edge and Chrome are installed, so headless screenshots work, and DevTools-protocol mobile emulation renders the 3D bottle at 375 px (see `evidence/phase3/README.md`).
 
@@ -241,4 +242,4 @@ Each step is small and tested; commit and push after each one, with its ADR from
 
 ## 11. After Phase 3
 
-Phase 4 is prepared and stopped for the owner. Phase 5 is prepared as far as it can go without a run: formula and sample limits in the README, an independent audit, a video outline, candidate AI incidents and a practice extension in [docs/PHASE5.md](PHASE5.md). Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-058. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).
+Phase 4 (the measured run) and Phase 5 (evidence, README, audit, video outline) are done; see §1 and [docs/PHASE5.md](PHASE5.md). The owner kept the published run unchanged (ADR-058). What remains is the owner's own work, listed in §5 and in DECISIONS.md "Open decisions needing the owner". An agent never runs a live command without the owner's explicit request, never suggests grades, and never edits the published run. Any change to the measured code is a new version: record why, archive the old run and measure on the owner's held-out set. The next free ADR is ADR-059.
