@@ -1,0 +1,60 @@
+{
+  "slug": "hazelnut",
+  "name": "Daily Brew Hazelnut Cold Brew, 200 ml × 6 pack",
+  "flavour": "Hazelnut",
+  "description": "A toasted hazelnut finish in every cold sip.",
+  "pack_count": 6,
+  "unit_ml": 200,
+  "price_inr": 594,
+  "mrp_inr": 660,
+  "image": {
+    "src": "/static/hazelnut.svg",
+    "alt": "Daily Brew Hazelnut 200 ml bottle beside its six-pack"
+  },
+  "benefits": [
+    "Toasted hazelnut aroma",
+    "Ready to pour over ice",
+    "Six individually bottled servings"
+  ],
+  "ingredients": [
+    "Water",
+    "Coffee",
+    "Hazelnut extract"
+  ],
+  "serving_steps": [
+    "Chill the bottle.",
+    "Pour over ice.",
+    "Add a splash of milk if you like."
+  ],
+  "faqs": [
+    {
+      "question": "What gives it the nutty taste?",
+      "answer": "We add hazelnut extract to the coffee."
+    },
+    {
+      "question": "How much is in the pack?",
+      "answer": "Six 200 ml bottles, 1.2 litres in total."
+    },
+    {
+      "question": "How much caffeine is in each bottle?",
+      "answer": "About 150 mg in a 200 ml bottle."
+    },
+    {
+      "question": "How should I store an open bottle?",
+      "answer": "Keep refrigerated at 2–6°C and finish within 7 days of opening."
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Mira",
+      "rating": 5,
+      "text": "The toasted aroma really comes through over ice."
+    },
+    {
+      "name": "Dev",
+      "rating": 4,
+      "text": "A little milk works well with the hazelnut."
+    }
+  ],
+  "reviews_label": "Sample reviews for this fictional store"
+}

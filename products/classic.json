@@ -1,0 +1,59 @@
+{
+  "slug": "classic",
+  "name": "Daily Brew Classic Cold Brew, 200 ml × 6 pack",
+  "flavour": "Classic",
+  "description": "Black coffee, slow-steeped for a clean cocoa finish.",
+  "pack_count": 6,
+  "unit_ml": 200,
+  "price_inr": 540,
+  "mrp_inr": 600,
+  "image": {
+    "src": "/static/classic.svg",
+    "alt": "Daily Brew Classic 200 ml bottle beside its six-pack"
+  },
+  "benefits": [
+    "Smooth cocoa finish",
+    "No brewing equipment needed",
+    "Six individually bottled servings"
+  ],
+  "ingredients": [
+    "Water",
+    "Coffee"
+  ],
+  "serving_steps": [
+    "Chill the bottle.",
+    "Fill a glass with ice.",
+    "Pour slowly and serve black or with milk."
+  ],
+  "faqs": [
+    {
+      "question": "Is it sweetened?",
+      "answer": "It contains only water and coffee."
+    },
+    {
+      "question": "How much is in the pack?",
+      "answer": "Six 200 ml bottles, 1.2 litres in total."
+    },
+    {
+      "question": "How much caffeine is in each bottle?",
+      "answer": "About 150 mg in a 200 ml bottle."
+    },
+    {
+      "question": "How should I store an open bottle?",
+      "answer": "Keep refrigerated at 2–6°C and finish within 7 days of opening."
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Mira",
+      "rating": 5,
+      "text": "I like this black with a couple of ice cubes."
+    },
+    {
+      "name": "Dev",
+      "rating": 4,
+      "text": "The small bottles fit neatly in my office fridge."
+    }
+  ],
+  "reviews_label": "Sample reviews for this fictional store"
+}

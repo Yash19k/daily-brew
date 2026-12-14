@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+private-logs/*
+!private-logs/.gitkeep
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+
+raw-runs/
+*.local.json
