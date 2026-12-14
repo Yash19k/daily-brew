@@ -79,6 +79,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-045](#adr-045--the-api-budget-is-0-no-paid-calls) | The API budget is ₹0: no paid calls | Phase 2 closeout | Accepted |
 | [ADR-046](#adr-046--the-owner-approves-the-wider-health-list) | The owner approves the wider health list | Phase 2 closeout | Accepted |
 | [ADR-047](#adr-047--the-owner-approves-referral-only-for-health-plus-a-factual-question) | The owner approves referral-only for health plus a factual question | Phase 2 closeout | Accepted |
+| [ADR-048](#adr-048--phase-4-provider-a-free-tier-with-gemini-as-the-leading-candidate) | Phase 4 provider: a free tier, with Gemini as the leading candidate | Phase 2 closeout | Proposed |
 
 ## Most important decisions
 
@@ -94,6 +95,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | --- | --- | --- |
 | Personal reasoning | Why did you choose Part A over Part C? Only you can write this, in AI_NOTES.md. | ADR-001 |
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
+| Phase 4 provider | Choose the free-tier provider and model for both arms, after re-checking its terms on the day (docs/PHASE4-PROVIDER.md). Gemini's free tier may use prompts to improve products. | ADR-048 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
 | Phase 3 | Approve Phase 3 (the storefront) when ready. It has not started. | ADR-008 |
 
@@ -103,7 +105,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
-- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045.
+- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048.
 - **Frontend and UI/UX:** ADR-008.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037.
@@ -1859,3 +1861,47 @@ The `MIXED` cases in `test_regression.py`: "I am diabetic, how long does deliver
 ### Possible interviewer follow-up
 **Q: How would you make it more helpful later?**
 Suggested answer: answer an allowlist of non-health facts (delivery, coupons) in a separate paragraph, and test that no caffeine or amount fact can appear in it.
+
+## ADR-048 — Phase 4 provider: a free tier, with Gemini as the leading candidate
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout (for Phase 4)
+- **Category:** Evaluation and cost optimization
+- **Status:** Proposed (the owner chooses)
+- **Decision maker:** AI recommendation awaiting the owner. The owner set the constraints.
+- **Related files:** [docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md), [provider.py](provider.py), [docs/SOURCES.md](docs/SOURCES.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-048" -- DECISIONS.md`)
+
+### Problem
+Under the ₹0 budget (ADR-045), the paired run cannot use the paid OpenAI API. Phase 4 needs a free provider that meets four conditions:
+- both arms use the same model and settings;
+- each response returns token usage and the model ID;
+- the free tier cannot quietly start billing;
+- a person in India may use it.
+
+### Options considered
+Read from the providers' own documentation on 2026-12-14 (details and sources in docs/PHASE4-PROVIDER.md):
+1. **Google Gemini API, `gemini-3.5-flash-lite`.** It is free on the free tier, and paid only through a project with a billing account. It returns the fullest usage data. Free-tier data is used to improve products and may be read by human reviewers. Its OpenAI layer offers Chat Completions only.
+2. **Groq `gpt-oss-20b`.** It supports the Responses API and keeps no data by default. Its free quota and card requirement are unclear, and reasoning cannot be switched off.
+3. **Cloudflare Workers AI `gpt-oss-20b`.** It fails rather than bills when the free allowance runs out, and does not train on content. Its usage fields are unverified.
+4. **Mistral.** Rejected: no free API use.
+5. **GitHub Models.** Rejected: retired 30 July 2026.
+
+### Final decision
+**None yet.** The research recommends option 1 through the native `generateContent` API, with option 2 or 3 as the privacy fallback. The OpenAI adapter stays, as the owner instructed. No key, account or billing was created, and no request was sent.
+
+### Reasoning
+Documented: the owner's message asked to "investigate a genuinely free-tier provider for Phase 4, such as Gemini or another suitable provider" and to "Verify current official documentation, free quotas, model availability, usage reporting and billing requirements before recommending one." Retrospective (AI): Gemini's usage reporting and its "no billing account, no charge" rule fit the measurement and ₹0 constraints best. Its privacy terms are acceptable only because the frozen questions and KB are fictional.
+
+### Trade-offs
+Every option needs a new adapter, because none matches the current Responses-API adapter exactly. The free quota must be checked by the owner on the day. A provider change after any live run would start a new run version (ADR-013).
+
+### Evidence
+[docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md). An independent second fetch confirmed the four facts the recommendation rests on, quoting them verbatim.
+
+### Interview explanation
+"With a zero budget, I looked for a provider whose free tier can't bill me and still reports token usage per request. Gemini's free tier fits, at the price of Google being allowed to use the data. That's acceptable only because the test questions are fictional."
+
+### Possible interviewer follow-up
+**Q: Doesn't switching providers change your results?**
+Suggested answer: yes, which is why both arms use the same provider, model and settings in one run. The comparison is between the two arms, not against an OpenAI number.
