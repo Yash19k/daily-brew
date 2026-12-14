@@ -305,6 +305,7 @@ class ReviewTest(unittest.TestCase):
                 ('optimized', model, [], 'CallCountMismatch'), ('optimized', local, [call], 'CallCountMismatch'),
                 ('optimized', local | dict(route='retrieval'), [], 'InvalidLocalRow'),
                 ('optimized', local | dict(input_tokens=5), [], 'InvalidLocalRow'),
+                ('optimized', model | dict(route='health'), [call], 'InvalidLocalRow'),  # a paid call is never local
                 ('optimized', model | dict(route=''), [call], 'InvalidRoute'),
                 ('optimized', model | dict(retrieved_ids=None), [call], 'InvalidRoute'),
                 ('optimized', model, [call | dict(error='APITimeoutError')], 'APITimeoutError'),
@@ -367,7 +368,49 @@ class DuplicateGuardTest(EvalTest):
             self.assertIn(reason, str(caught.exception))
 
 
+    def test_resume_is_refused_when_anything_that_shapes_an_answer_changed(self):
+        self.install_sdk(fail_at=6, error=tp.APITimeoutError('SYNTHETIC fake timeout'))
+        first, _ = self.run_eval('--live')
+        self.install_sdk()
+        kb, code = self.root / 'kb' / 'kb-006.json', self.root / 'baseline.py'
+        changes = [
+            ('OPENAI_MODEL differs', lambda: mock.patch.dict(os.environ, OPENAI_MODEL='SYNTHETIC-other-model')),
+            ('inputs differ', lambda: self.edited(kb)),
+            ('provider settings differ', lambda: mock.patch.dict(evaluate.SETTINGS, max_output_tokens=999)),
+            ('prompt template differs', lambda: mock.patch.object(baseline, 'SYSTEM_PROMPT', baseline.SYSTEM_PROMPT + ' ')),
+            ('code differs', lambda: self.edited(code))]
+        for reason, change in changes:
+            with self.subTest(reason=reason), change(), self.assertRaises(SystemExit) as caught:
+                self.run_eval('--live', '--resume', first.name)
+            self.assertIn(reason, str(caught.exception))
+        self.assertEqual(len(self.sdk.requests), 0)  # every refusal came before any request
+        self.run_eval('--live', '--resume', first.name)
+        self.assertEqual(load(first)[0]['status'], 'complete')
+
+    @contextlib.contextmanager
+    def edited(self, path):
+        """Append a comment-like byte to a file for the duration of a with block."""
+        original = path.read_bytes()
+        path.write_bytes(original + b'\n# SYNTHETIC edit\n' if path.suffix == '.py' else original + b' ')
+        try:
+            yield
+        finally:
+            path.write_bytes(original)
+
+
 class FailureTest(EvalTest):
+    def test_ctrl_c_stops_the_run_and_still_finishes_the_manifest(self):
+        self.install_sdk()
+
+        def interrupt(qid):
+            if qid == 2:
+                raise KeyboardInterrupt
+        folder, _ = self.run_eval('--live', arms=self.fake_arms(interrupt))
+        manifest, rows, attempts = load(folder)
+        self.assertEqual((manifest['status'], evaluate.accepted_pairs(rows)), ('incomplete', {1}))
+        self.assertEqual(manifest['passes'][0]['aborted']['error'], 'KeyboardInterrupt')
+        self.assertTrue((folder / 'summary.md').is_file())
+
     def test_timeout_aborts_and_is_recorded_without_its_message(self):
         sdk = self.install_sdk(fail_at=6, error=tp.APITimeoutError('SYNTHETIC fake timeout'))
         folder, _ = self.run_eval('--live')
@@ -557,6 +600,37 @@ class PublishTest(EvalTest):
         (folder / 'extra' / 'notes.txt').write_text('SYNTHETIC extra file', encoding='utf-8')
         self.assertIn('extra/notes.txt: not on the allowlist', self.refused(folder))
         self.assertFalse(self.evidence.exists())
+
+    def test_every_file_is_scanned_and_unreadable_text_is_refused(self):
+        folder = self.graded_run()
+        with (folder / 'summary.md').open('a', encoding='utf-8') as f:  # the file that sorts last
+            f.write('SYNTHETIC traceback line: C:\\Users\\someone\\project\\evaluate.py\n')
+        self.assertIn('summary.md line', self.refused(folder))
+        source = self.results / 'starter-20260102T030405Z'
+        source.mkdir(parents=True)
+        (source / 'results_baseline.json').write_text('[{"answer": "FAKE test data"}]', encoding='utf-8')
+        (source / 'inputs.json').write_text('{"note": "FAKE inputs"}', encoding='utf-8')
+        # PowerShell 5.1 "2>" writes UTF-16. Without a byte-order mark it even decodes as UTF-8, and its NUL
+        # bytes would hide a key from every pattern.
+        (source / 'results_baseline_calls.txt').write_bytes('FAKE sk-proj-not-a-real-key\n'.encode('utf-16-le'))
+        message = self.refused(source)
+        self.assertIn('results_baseline_calls.txt: not plain UTF-8 text', message)
+        self.assertNotIn('sk-proj', message)
+        self.assertFalse(self.evidence.exists())
+
+    def test_refuses_missing_files_and_a_renamed_run(self):
+        folder = self.graded_run()
+        (folder / 'summary.md').unlink()
+        self.assertIn('summary.md: missing', self.refused(folder))
+        other = self.graded_run_renamed(folder)
+        self.assertIn('differs from the manifest run_id', self.refused(other))
+        self.assertFalse(self.evidence.exists())
+
+    def graded_run_renamed(self, folder):
+        """A complete graded copy of the run under another folder name."""
+        self.results = self.tmp / 'results-again'
+        copy = self.graded_run()
+        return copy.rename(copy.with_name('run-renamed'))
 
     def test_copies_a_starter_archive_once(self):
         source = self.results / 'starter-20260102T030405Z'

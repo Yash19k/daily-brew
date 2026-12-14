@@ -3,7 +3,8 @@
 python -X utf8 tools/publish_run.py results/<run_id>         complete, graded paired run -> evidence/runs/<run_id>/
 python -X utf8 tools/publish_run.py results/starter-<time>   starter archive             -> evidence/starter/<name>/
 
-Every file in the folder is scanned first for key-like strings, email addresses and masked key echoes.
+Every file in the folder is scanned first for key-like strings, email addresses, masked key echoes and home-folder
+paths. A file that is not plain UTF-8 text (UTF-16 from PowerShell, NUL bytes) is refused, as it could hide them.
 Any problem refuses the whole copy and is listed by file and line, never by the matched text.
 """
 import json
@@ -27,6 +28,7 @@ PATTERNS = (
     ('"OPENAI_API_KEY="', re.compile(r'OPENAI_API_KEY\s*=')),
     ('email address', re.compile(r'[\w.+-]+@[\w-]+(\.[\w-]+)+')),
     ('masked key echo (****)', re.compile(r'\*{4,}')),
+    ('home folder path', re.compile(r'[A-Za-z]:[\\/]+Users[\\/]|/home/|/Users/', re.IGNORECASE)),
 )
 
 
@@ -34,9 +36,16 @@ def scan(source, files):
     """'file line N: label' for every match. The matched text itself is never shown."""
     problems = []
     for path in files:
-        text = path.read_bytes().decode('utf-8', errors='replace')
+        name, data = path.relative_to(source).as_posix(), path.read_bytes()
+        try:
+            if b'\x00' in data or data.startswith((b'\xff\xfe', b'\xfe\xff')):
+                raise UnicodeError
+            text = data.decode('utf-8')
+        except UnicodeError:
+            problems.append(f'{name}: not plain UTF-8 text (UTF-16 or binary), so it cannot be scanned')
+            continue
         for number, line in enumerate(text.splitlines(), 1):
-            problems += [f'{path.relative_to(source).as_posix()} line {number}: {label}'
+            problems += [f'{name} line {number}: {label}'
                          for label, pattern in PATTERNS if pattern.search(line)]
     return problems
 

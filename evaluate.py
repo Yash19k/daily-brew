@@ -26,6 +26,7 @@ LOCAL_ROUTES = ('health', 'tracking', 'health_tracking', 'clarify', 'unsupported
 RATES = ('INPUT_USD_PER_MILLION', 'CACHED_INPUT_USD_PER_MILLION', 'OUTPUT_USD_PER_MILLION', 'USD_TO_INR', 'BUDGET_INR')
 NEEDED = ('OPENAI_API_KEY', 'OPENAI_MODEL') + RATES + ('PRICE_DATE', 'PRICE_SOURCE', 'FX_DATE', 'FX_SOURCE')
 TOKENS = ('input_tokens', 'cached_input_tokens', 'output_tokens')
+CODE_FILES = ('baseline.py', 'provider.py', 'brew.py', 'routing.py', 'retrieval.py', 'catalog.py', 'evaluate.py')
 RECORD_KEYS = ('run_id', 'question_id', 'arm', 'question', 'answer', 'route', 'retrieved_ids', 'model_id',
                'input_tokens', 'cached_input_tokens', 'output_tokens', 'elapsed_s', 'starter_latency_s',
                'provider_calls', 'error', 'attempt_id')  # docs/MEASUREMENT.md, in that order
@@ -89,6 +90,17 @@ def prompt_bytes(root, questions):
     return max(len((system + q).encode('utf-8')) for q in questions)
 
 
+def code_digests(root):
+    """SHA-256 of the code the arms run (None for a missing file), so a resume can refuse changed code."""
+    return {name: hashlib.sha256((root / name).read_bytes()).hexdigest() if (root / name).is_file() else None
+            for name in CODE_FILES}
+
+
+def prompt_digest():
+    """SHA-256 of the baseline prompt template, which both arms use."""
+    return hashlib.sha256(baseline.SYSTEM_PROMPT.encode('utf-8')).hexdigest()
+
+
 def env_values():
     """Settings with provider.settings()' precedence: the process environment wins over .env. Values stripped."""
     merged = provider.read_env_file(provider.ENV_PATH) | dict(os.environ)
@@ -147,7 +159,10 @@ def check_resume(results, run_id, root, values):
               (manifest.get('status') != 'complete', 'it is already complete'),
               (manifest.get('hashes_match_after') is not False, 'inputs changed during an earlier pass; use --new-run'),
               (manifest.get('hashes') == digests(root), 'eval/kb inputs differ from the run start'),
-              (manifest.get('requested_model') == values.get('OPENAI_MODEL'), 'OPENAI_MODEL differs from the run')]
+              (manifest.get('requested_model') == values.get('OPENAI_MODEL'), 'OPENAI_MODEL differs from the run'),
+              (manifest.get('settings') == SETTINGS, 'provider settings differ from the run'),
+              (manifest.get('prompt_sha256') == prompt_digest(), 'the prompt template differs from the run'),
+              (manifest.get('code_hashes') == code_digests(root), 'code differs from the run start; use --new-run')]
     done = accepted_pairs(read_jsonl(run_dir / 'records.jsonl'))
     todo = [q for q in range(1, len(manifest['arm_order']) + 1) if q not in done]
     print(f'resume {run_id}: {len(done)} accepted pairs; both arms rerun for question IDs {todo}')
@@ -216,7 +231,7 @@ def create_run(root, results, values, worst, now=None):
         fx_source=values['FX_SOURCE'], fx_date=values['FX_DATE'], budget_inr=values['BUDGET_INR'],
         worst_case_inr=f'{worst:.4f}', settings=SETTINGS, hashes=digests(root), hashes_match_after=None,
         runtime=dict(python=platform.python_version(), openai=sdk_version()), code_revision=revision(root),
-        prompt_sha256=hashlib.sha256(baseline.SYSTEM_PROMPT.encode('utf-8')).hexdigest(),
+        code_hashes=code_digests(root), prompt_sha256=prompt_digest(),
         arm_order={str(q): list(arm_order(q)) for q in range(1, count + 1)},
         records_file='records.jsonl', attempts_file='attempts.jsonl', grades_file='grades.csv', passes=[])
     write_json(run_dir / 'manifest.json', manifest)
@@ -241,6 +256,8 @@ def review(arm, result, calls, ids):
         return None, failed[0]
     if len(calls) > 1 or (arm == 'baseline' and not calls) or result.get('provider_calls', len(calls)) != len(calls):
         return None, 'CallCountMismatch'
+    if calls and route in LOCAL_ROUTES:  # a model answer must never be counted as a free local one
+        return None, 'InvalidLocalRow'
     if not calls:
         if route not in LOCAL_ROUTES or result.get('input_tokens') or result.get('output_tokens'):
             return None, 'InvalidLocalRow'
