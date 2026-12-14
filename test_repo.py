@@ -9,6 +9,7 @@ IGNORED = ['.env', '.env.local', 'private-logs/session.md', 'raw-runs/run.json',
            '.claude/skills/frontend-design/SKILL.md', '.claude/skills/karpathy-guidelines/SKILL.md',
            '.claude/skills/ui-ux-pro-max/SKILL.md', '.claude/skills/ui-ux-pro-max/data/styles.csv']
 KEPT = ['.env.example', 'private-logs/.gitkeep', '.claude/settings.json', 'evidence/runs/run-x/records.jsonl',
+        'evidence/starter/starter-x/results_baseline.json', 'evidence/starter/starter-x/results_baseline_calls.txt',
         *[f'.claude/skills/brew-{name}/SKILL.md' for name in ('plan', 'eval', 'ui', 'audit')]]
 
 

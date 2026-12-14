@@ -23,5 +23,5 @@ raw-runs/
 
 # Raw, private or incomplete run output. Publish only reviewed copies under evidence/.
 results/
-results_baseline.json
-results_baseline_calls.txt
+/results_baseline.json
+/results_baseline_calls.txt
