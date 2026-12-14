@@ -43,11 +43,13 @@ Phase 3 • the storefront (Part A). Flask serves one Jinja template, [templates
   The built scripts are committed in `static/dist/`, so Node is not needed to run the site.
 - **Change the frontend.** Run `npm ci` and then `npm run build` in `frontend/`, or `npm run watch` while editing, and commit the rebuilt `static/dist/`. The build writes a source fingerprint, and a test fails if `static/dist/` is older than `frontend/`.
 - **Without JavaScript.** The page shows a plain product summary with the same prices, ingredients, steps, FAQs and reviews.
-- **Offer demo.** To demo the offer at a chosen moment without editing live dates, set the labelled fixture clock, for example `$env:DAILY_BREW_NOW='2026-12-31T23:59:50+05:30'`. The page footer then says "Test fixture clock".
+- **Offer demo.** To demo the offer at a chosen moment without editing live dates, set the labelled fixture clock, for example `$env:DAILY_BREW_NOW='2026-12-31T23:59:50+05:30'`. The page footer then says "Test fixture clock". The configured campaign (`config/offer.json`) ends at 2027-01-01 00:00 +05:30. After that date the real page shows no banner, which is correct behaviour, so use the fixture clock to show it.
 - **Tests.** [test_storefront.py](test_storefront.py) covers the routes, prices, sections, escaping, the offer oracle, bad configs, KB consistency, the price-mutation check and bundle freshness. It skips when Flask is not installed.
 - **Evidence.** Screenshots and their limits are in [evidence/phase3/](evidence/phase3/README.md).
 
-Still to do: actual transcripts and measured results. Add the five-minute clean setup after testing it.
+Still to do: actual transcripts and measured results.
+
+**Clean setup, tested 2026-12-14 (Windows 11, Python 3.14).** A fresh `git clone`, `python -m venv .venv`, `pip install -r requirements.txt -c constraints.txt`, `check_starter.py`, `catalog.py --check` and `app.py` gave a visible `/products/classic` page 24 s after the clone started; the offline suite then passed in the clone. pip had a warm local cache, so a first install on a new machine downloads more and takes longer. No key is needed.
 
 ## Owner-run live baseline (not yet run, unverified)
 
@@ -63,12 +65,12 @@ Copy-Item .env.example .env                  # then fill it privately; never pas
 python -X utf8 tools/smoke.py                # offline: settings and worst-case INR, sends nothing
 New-Item -ItemType Directory -Force results | Out-Null
 $stamp = Get-Date -Format yyyyMMddTHHmmss
-cmd /c "python -X utf8 tools\smoke.py --live > results\smoke-live-$stamp.txt 2>&1"   # ONE paid request, saved as UTF-8
+cmd /c "python -X utf8 tools\smoke.py --live > results\smoke-live-$stamp.txt 2>&1"   # ONE request, saved as UTF-8
 Get-Content -Encoding utf8 "results\smoke-live-$stamp.txt"
-cmd /c "python -X utf8 baseline.py 2> results_baseline_calls.txt"   # employer starter: 15 paid requests
+cmd /c "python -X utf8 baseline.py 2> results_baseline_calls.txt"   # employer starter: 15 requests
 python -X utf8 tools/archive_starter.py      # move both files to results/starter-<UTC time>/ with input hashes
 python -X utf8 evaluate.py                   # paired-run preflight: settings, hashes, worst-case INR; sends nothing
-python -X utf8 evaluate.py --live            # ONE paid paired run: 15 questions x 2 arms -> results/run-<UTC time>/
+python -X utf8 evaluate.py --live            # ONE paired run: 15 questions x 2 arms -> results/run-<UTC time>/
 # grade results/run-<UTC time>/grades.csv yourself: 1 or 0 per answer, and a reason for every 0
 python -X utf8 tools/report.py results/run-<UTC time>
 python -X utf8 tools/publish_run.py results/run-<UTC time>      # reviewed copy -> evidence/runs/
@@ -77,7 +79,7 @@ python -X utf8 tools/publish_run.py results/starter-<UTC time>  # reviewed copy 
 
 The evaluator runs both arms serially and alternates which goes first. It warms the SDK up before the first timed call and times each whole arm call. Every attempt, failed ones included, goes to `attempts.jsonl` with its usage, `pairs.jsonl` closes each pair as accepted or not, and `records.jsonl` holds only complete accepted pairs. A request can succeed inside a pair that is not accepted; the summary lists it as billed but unscored ([ADR-044](DECISIONS.md)). A second `--live` is refused unless you add `--new-run`. An incomplete run is continued with `--live --resume run-<UTC time>`, which reruns both arms only for questions without an accepted pair. A resume is refused if the model, settings, prompt, KB, questions or code changed since the run started, so one run never mixes two systems. `summary.md` splits tokens into skipped-call questions and retrieval questions and leaves grades blank. `BUDGET_INR` is checked per run against the worst case. It is not cumulative, so lower it as you spend.
 
-**Model.** Set by `OPENAI_MODEL`; the `.env.example` default is `gpt-5.4-nano`. OpenAI deprecated it on 2026-10-01, and it shuts down on 2027-04-01 ([sources](docs/SOURCES.md)). Both arms must use the same model. If it has to change, treat that as a new run version: record why, and keep earlier runs separate.
+**Model.** With `PROVIDER=gemini` (the `.env.example` default), `GEMINI_MODEL` sets it: `gemini-3.5-flash-lite` ([ADR-053](DECISIONS.md)). With `PROVIDER=openai`, `OPENAI_MODEL` sets it; the default `gpt-5.4-nano` was deprecated on 2026-10-01 and shuts down on 2027-04-01 ([sources](docs/SOURCES.md)). Both arms must use the same model. If it has to change, treat that as a new run version: record why, and keep earlier runs separate.
 
 Before `--live`, check the first line of the offline smoke output. It says whether the model and key come from the environment or `.env`, since a key left in the environment wins and is the one billed. It also warns if `OPENAI_BASE_URL` or similar SDK settings are set. The smoke question is outside the frozen 15. `cmd /c` is used because `>` in Windows PowerShell 5.1 writes UTF-16. Each smoke run gets its own timestamped file. Git ignores `results/` and the two root starter files, so raw, private or incomplete output cannot be committed by accident. A rejected key's error message echoes a masked fragment of it, so review any file before copying it to `evidence/` for publication. The baseline writes its answers to `results_baseline.json`. Its stderr goes to `results_baseline_calls.txt`, one `provider-call` line per request with the returned model ID, status and usage, because baseline.py itself discards them. Run the archive step immediately. It moves both files, so a stale output can never be archived twice. If one call fails or times out, the starter stops and writes no answers, but earlier calls may already be billed. Keep `results_baseline_calls.txt` (rename it before any rerun, which would overwrite it), count those calls in spend and check the provider usage page.
 
@@ -89,6 +91,26 @@ Before `--live`, check the first line of the offline smoke output. It says wheth
 | Optimized | — | — | — | — | — |
 
 After grading, run `python -X utf8 tools/report.py results/RUN_ID` with your own run directory. Include measured answers, price and FX dates and sources, formula, trade-offs, changed IDs, logs, three AI corrections, personal decision, recording URL, and next week priorities. See [measurement](docs/MEASUREMENT.md), [submission](docs/SUBMISSION.md) and [AI notes](AI_NOTES.md).
+
+The table stays empty until the owner's graded run exists. Only `tools/report.py` output, copied after the owner's review, may fill it. The Phase 5 steps are in [docs/PHASE5.md](docs/PHASE5.md).
+
+### Formula (implemented in `tools/report.py`, unit-tested with synthetic numbers only)
+
+- **Per answer.** Cost in USD = ((input − cached) × input rate + cached × cached rate + output × output rate) / 1,000,000.
+- **Thinking tokens.** For Gemini, output includes thinking tokens, because they are billed as output ([ADR-053](DECISIONS.md)).
+- **₹ per 1,000.** Sum of the 15 answer costs × the dated USD→INR rate × 1,000 / 15, per arm.
+- **Averages.** Average input, output and seconds are each arm's totals / 15. Seconds are wall time around the whole arm call.
+- **Local answers.** A local (no-call) answer counts zero tokens and zero model cost, but its measured time.
+- **Actual spend.** Expected ₹0 on the free tier, and confirmed on the provider's usage and billing pages. It is reported separately and never added to the list-price estimate.
+
+### Limits of this sample
+
+- **Size.** 15 frozen questions, one run, one model. A difference of one or two answers out of 15 should not be read as a reliable effect.
+- **Not a generalisation test.** The questions were known while the optimized arm was built, so they are development cases. Generalisation needs the owner's held-out set, written after the code freeze.
+- **One grader.** The owner grades all 30 answers against `eval/expected.md`. There is no second grader and no LLM judge.
+- **Latency.** Free-tier latency varies with shared load. Arms alternate order per question, but one run cannot separate noise from effect.
+- **Price.** List-price INR is a scenario at published prices, not an invoice. Thinking cannot be switched off on this model, so output tokens include reasoning the answer does not show.
+- **Token split.** The local and retrieval split in the report describes this sample. It cannot isolate the effect of each component.
 
 ## Rollout and Dubai
 

@@ -1,7 +1,7 @@
 """Serial paired evaluator: the employer's baseline.answer against brew.answer on the 15 frozen questions.
 
 python -X utf8 evaluate.py                          preflight only; sends nothing and writes nothing
-python -X utf8 evaluate.py --live                   one paid paired run into results/run-<UTC time>/
+python -X utf8 evaluate.py --live                   one live paired run into results/run-<UTC time>/
 python -X utf8 evaluate.py --live --new-run         deliberately start another paid run after an earlier live run
 python -X utf8 evaluate.py --live --resume RUN_ID   rerun both arms for every question without an accepted pair
 
@@ -508,7 +508,7 @@ def main(argv=None, root=ROOT, results=None, arms=None, now=None):
     values = env_values()
     problems, todo, worst, resumed = preflight(root, results, args, values)
     if not args.live:
-        print('No request sent and nothing written. Add --live for one paid paired run.')
+        print('No request sent and nothing written. Add --live for one live paired run.')
         return None
     if problems:
         raise SystemExit('Live run refused: ' + '; '.join(problems))

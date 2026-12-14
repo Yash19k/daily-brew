@@ -81,7 +81,7 @@ From ARCHITECTURE §01. "Offline" means verified by tests without any model call
 
   Local routes: `health`, `tracking`, `health_tracking`, `clarify`, `unsupported`.
 - **Evaluator**: `evaluate.py` runs the arms serially, alternates their order, and warms up first. It writes three ledgers (ADR-044): `attempts.jsonl` holds every request; `pairs.jsonl` holds pair outcomes; `records.jsonl` holds only accepted pairs, which feed `tools/report.py`. Resume refuses changed code or inputs. `tools/publish_run.py` copies only reviewed, graded runs into `evidence/`.
-- **Storefront (to build)**: Flask/Jinja, one template, plain CSS and JS, data from `catalog.products()`, offer from `config/offer.json` (ADR-003, ADR-007, ADR-008).
+- **Storefront (built, Phase 3)**: Flask/Jinja, one template, the owner's 3D prototype built by Vite into `static/dist/` (ADR-052), data from `catalog.products()`, offer from `config/offer.json` (ADR-003, ADR-007, ADR-008).
 - **Tracing**: `python -X utf8 tools/trace.py "question"` shows the route, evidence, ranking and the exact `sent=` text. No model is called.
 
 ## 5. Known limitations and unresolved issues
@@ -105,7 +105,7 @@ Privacy (ADR-042):
 
 Measurement:
 - No live run, no grades and no held-out set exist.
-- The provider is undecided, and every free option needs a new adapter (ADR-048).
+- The Gemini adapter (ADR-053) has only been tested against a fake transport; the owner's smoke request is its first real response.
 - The OpenAI model default `gpt-5.4-nano` is deprecated and shuts down on 2027-04-01 (docs/SOURCES.md).
 
 Owner-only items (DECISIONS.md "Open decisions needing the owner"):
@@ -114,7 +114,8 @@ Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - the three AI incidents in AI_NOTES.md;
 - session-log export to `ai-logs/`;
 - the held-out set;
-- the provider choice.
+- the Phase 4 live runs and 30 grades (docs/PHASE4-RUN.md), then Phase 5 (docs/PHASE5.md);
+- the 4:45 video.
 
 Environment: Flask 3.1.3 is installed in `.venv` (`requirements.txt`, `constraints.txt`). Node is installed. `frontend/node_modules` is local and ignored. Edge and Chrome are installed, so headless screenshots work, and DevTools-protocol mobile emulation renders the 3D bottle at 375 px (see `evidence/phase3/README.md`).
 
@@ -161,7 +162,7 @@ python -X utf8 tools/trace.py           # frozen 15: only Q10 differs from evide
 python -X utf8 evaluate.py              # preflight only: hashes, KB, provider, billable worst case; sends and writes nothing
 ```
 
-## 10. Exact next steps: Phase 3 (storefront)
+## 10. Phase 3 instructions (completed; kept for the record)
 
 The owner approved Phase 3 in the closeout message. Proceed without another routine confirmation, and **stop at the Phase 3 checkpoint, before Phase 4**.
 
@@ -212,4 +213,4 @@ Each step is small and tested; commit and push after each one, with its ADR from
 
 ## 11. After Phase 3
 
-Phase 4 is prepared and stopped for the owner. Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-055. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).
+Phase 4 is prepared and stopped for the owner. Phase 5 is prepared as far as it can go without a run: formula and sample limits in the README, an independent audit, a video outline, candidate AI incidents and a practice extension in [docs/PHASE5.md](PHASE5.md). Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-055. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).

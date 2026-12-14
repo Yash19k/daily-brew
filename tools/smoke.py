@@ -67,7 +67,7 @@ def worst_case_inr(prompt_bytes, values, calls=PLANNED_CALLS):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Baseline provider smoke check.')
-    parser.add_argument('--live', action='store_true', help='send one paid request')
+    parser.add_argument('--live', action='store_true', help='send one live request')
     live = parser.parse_args(argv).live
     os.chdir(ROOT)  # baseline.load_kb reads the cwd-relative kb/ folder
     from_file = provider.read_env_file(provider.ENV_PATH)

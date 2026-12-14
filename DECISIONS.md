@@ -39,7 +39,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-005](#adr-005--keep-the-employers-baseline-unchanged-as-the-control) | Keep the employer's baseline unchanged as the control | Planning | Accepted |
 | [ADR-006](#adr-006--a-knowledge-base-of-17-entries) | A knowledge base of 17 entries | Planning | Accepted |
 | [ADR-007](#adr-007--generate-product-kb-entries-from-the-product-json) | Generate product KB entries from the product JSON | Planning | Accepted |
-| [ADR-008](#adr-008--one-mobile-first-template-for-both-products) | One mobile-first template for both products | Planning | Accepted (not built) |
+| [ADR-008](#adr-008--one-mobile-first-template-for-both-products) | One mobile-first template for both products | Planning | Accepted (built in Phase 3) |
 | [ADR-009](#adr-009--lexical-retrieval-with-idf-weighting) | Lexical retrieval with IDF weighting | Planning | Accepted |
 | [ADR-010](#adr-010--break-ranking-ties-by-kb-id) | Break ranking ties by KB ID | Planning | Superseded by ADR-025 |
 | [ADR-011](#adr-011--route-personal-health-questions-before-retrieval) | Route personal health questions before retrieval | Planning | Accepted |
@@ -103,7 +103,11 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
 | Phase 4 live run | Re-check Gemini's terms, prices and free quota on the day; confirm no billing account; then run the smoke and paired commands in docs/PHASE4-RUN.md and grade all 30 answers yourself. | ADR-053, ADR-054 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
-| Phase 3 review | Phase 3 (the storefront) is approved and starts in the next session. Review it at its checkpoint, before Phase 4. | ADR-008, ADR-049 |
+| Phase 3 review | Review the built storefront, including ADR-052's departure from CLAUDE.md's "plain CSS and JS" (Vite, three.js, a committed bundle). | ADR-051, ADR-052 |
+| Phase 2 closeout | Review the closeout corrections; HANDOFF §1 records them as not yet reviewed by you. | ADR-038 to ADR-047 |
+| AI incidents and logs | Choose and write three verified AI incidents in AI_NOTES.md (candidates with evidence: docs/PHASE5.md). Export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
+| Offer dates | `config/offer.json` ends at 2027-01-01 00:00 +05:30. After that a reviewer sees no banner unless the dates change; changing them is your decision, not a demo trick. | ADR-051 |
+| Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
 
 ## Decisions by category
 
@@ -386,7 +390,7 @@ Suggested answer: add its JSON file, extend the allowlist in `catalog.py`, run `
 - **Date:** 2026-12-14 (in the v2 kit)
 - **Phase:** Planning (Phase 3 not started)
 - **Category:** Frontend and UI/UX
-- **Status:** Accepted (not built)
+- **Status:** Accepted (built in Phase 3; see ADR-051, ADR-052)
 - **Decision maker:** Joint
 - **Related files:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §03–04, [prompts/01-PHASES.md](prompts/01-PHASES.md), [config/offer.json](config/offer.json)
 - **Related commit hashes:** 63164cd

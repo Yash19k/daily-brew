@@ -136,7 +136,9 @@ class GeminiTest(tp.OfflineTest):
 
     def test_http_errors_record_the_status_code_but_never_the_body(self):
         body = io.BytesIO(b'SYNTHETIC body that echoes ' + GEMINI_KEY.encode())
-        self.fake_post(error=urllib.error.HTTPError('https://x.invalid', 429, 'Too Many Requests', {}, body))
+        error = urllib.error.HTTPError('https://x.invalid', 429, 'Too Many Requests', {}, body)
+        self.addCleanup(error.close)
+        self.fake_post(error=error)
         self.assert_failure_recorded(urllib.error.HTTPError, 'HTTPError 429')
         self.assertNotIn(GEMINI_KEY, json.dumps(provider.CALLS))
 
