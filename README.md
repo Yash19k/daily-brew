@@ -1,6 +1,6 @@
 # Daily Brew | A + B
 
-**Working starter, before implementation.** See [Start here](START-HERE.md) and [the reviewed design](docs/ARCHITECTURE.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
+**Phase 2 implemented offline; no live run yet, so every result below is pending.** See [Start here](START-HERE.md) and [the reviewed design](docs/ARCHITECTURE.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
 
 ```powershell
 python -X utf8 catalog.py --check
@@ -22,7 +22,13 @@ The full-context control sends all 17 KB entries, but only kb-001 to kb-005 are 
 
 Each call builds a new client and HTTPS connection. The first call in a process also pays one-time SDK setup, about 0.1–0.3 s in an offline check, and the starter timer includes it in its first answer. The paired runner must time both arms the same way and keep that first-call cost from landing on one arm.
 
-Still to do: the optimized assistant, paired runner, HTML, illustrations, browser verification, actual transcripts and measured results. Add the five-minute clean setup after testing it.
+Phase 2 • the optimized assistant is [brew.py](brew.py): local rules first, then at most one model call with only the selected entries.
+- **Routing** ([routing.py](routing.py)). Health concerns win over everything: the reply refers to a doctor and gives no amounts or reassurance, even when a factual question is mixed in. A personal order-status request gets a support handoff that asks for the order number only if it is missing; any factual part of the same question still goes to retrieval. Order numbers, ID-shaped codes, emails and phones are redacted before any text can reach the model. Local routes (`health`, `tracking`, `health_tracking`, `clarify`, `unsupported`) cost no tokens.
+- **Retrieval** ([retrieval.py](retrieval.py)). Lexical and explainable: English and Hinglish concept table, light stemming, small typo fixes, IDF weights, answer-type signals (duration, temperature, amount, price), product and flavour scoping, and one entry reserved per clause of a multi-part question. Ranking is on content; the KB ID is only the final tie-break ([decision record](docs/ARCHITECTURE.md)). A single incidental word or a bare unit word is not evidence.
+- **Trace.** `python -X utf8 tools/trace.py` shows route, evidence and the top candidates for the frozen 15, or for any question given as arguments. It never calls a model.
+- **Owner sign-off needed.** The health rule covers more than the KB's three examples (for example diabetes, allergies, kidney or liver conditions and "is N bottles a day safe"). It prefers a doctor referral to a factual answer when unsure.
+
+Still to do: HTML, illustrations, browser verification, actual transcripts and measured results. Add the five-minute clean setup after testing it.
 
 ## Owner-run live baseline (not yet run, unverified)
 
@@ -30,7 +36,7 @@ Nothing below has been run against the real API in this repo. Run the commands f
 
 ```powershell
 python -m venv .venv; .venv\Scripts\Activate.ps1   # if blocked: Set-ExecutionPolicy -Scope Process Bypass
-python -m pip install -r requirements.txt   # pins openai==3.68.0
+python -m pip install -r requirements.txt -c constraints.txt   # openai==3.68.0 plus exact verified sub-dependencies
 python -X utf8 -m unittest                   # rerun the offline tests with the real SDK installed; still no network
 Copy-Item .env.example .env                  # then fill it privately; never paste the key in chat
 python -X utf8 tools/smoke.py                # offline: settings and worst-case INR, sends nothing
@@ -40,7 +46,15 @@ cmd /c "python -X utf8 tools\smoke.py --live > results\smoke-live-$stamp.txt 2>&
 Get-Content -Encoding utf8 "results\smoke-live-$stamp.txt"
 cmd /c "python -X utf8 baseline.py 2> results_baseline_calls.txt"   # employer starter: 15 paid requests
 python -X utf8 tools/archive_starter.py      # move both files to results/starter-<UTC time>/ with input hashes
+python -X utf8 evaluate.py                   # paired-run preflight: settings, hashes, worst-case INR; sends nothing
+python -X utf8 evaluate.py --live            # ONE paid paired run: 15 questions x 2 arms -> results/run-<UTC time>/
+# grade results/run-<UTC time>/grades.csv yourself: 1 or 0 per answer, and a reason for every 0
+python -X utf8 tools/report.py results/run-<UTC time>
+python -X utf8 tools/publish_run.py results/run-<UTC time>      # reviewed copy -> evidence/runs/
+python -X utf8 tools/publish_run.py results/starter-<UTC time>  # reviewed copy -> evidence/starter/
 ```
+
+The evaluator runs both arms serially and alternates which goes first. It warms the SDK up before the first timed call and times each whole arm call. Every attempt, failed ones included, goes to `attempts.jsonl` with its usage, and `records.jsonl` holds only complete accepted pairs. A second `--live` is refused unless you add `--new-run`. An incomplete run is continued with `--live --resume run-<UTC time>`, which reruns both arms only for questions without an accepted pair. `summary.md` splits tokens into skipped-call questions and retrieval questions and leaves grades blank. `BUDGET_INR` is checked per run against the worst case. It is not cumulative, so lower it as you spend.
 
 **Model.** Set by `OPENAI_MODEL`; the `.env.example` default is `gpt-5.4-nano`. OpenAI deprecated it on 2026-10-01, and it shuts down on 2027-04-01 ([sources](docs/SOURCES.md)). Both arms must use the same model. If it has to change, treat that as a new run version: record why, and keep earlier runs separate.
 
