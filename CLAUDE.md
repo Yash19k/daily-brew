@@ -20,6 +20,16 @@ Do not inspect real credentials, .env, private-logs/, raw-runs/ or unrelated dat
 - **Pushing.** Push to origin/main after each successful commit. Never force-push, rewrite or amend published history, backdate commits or discard changes. Stop and report merge conflicts or authentication failures.
 - **Checkpoint report.** Give the commit hash, commit message, tests run and push status.
 
+## Decision record
+
+- **Read first.** Every session reads DECISIONS.md before changing the project. Follow its "How this file is maintained" rules.
+- **Record in the same commit.** Add or update an entry whenever a change makes an architectural decision, selects or replaces a technology, adds a meaningful feature, rejects an alternative, fixes a bug by changing the design, changes retrieval, routing or evaluation behaviour, makes a UI/UX decision, changes the provider or cost, records an owner decision or changes an assumption. Skip trivial edits.
+- **Never rewrite history.** IDs are permanent. A changed decision keeps its old entry, marked "Superseded by ADR-NNN", and gets a new entry that points back.
+- **Honest attribution.** Mark each entry Owner, AI, Joint or Unconfirmed. Label reasoning as documented, retrospective or unknown. Never invent the owner's reasoning or credit the owner with an AI agent's finding.
+- **Lead only.** Only the lead agent edits DECISIONS.md. Subagents report their decisions, rejected options and evidence to the lead.
+- **Keep it separate and clean.** DECISIONS.md is separate from AI_NOTES.md and ai-logs/. No credentials, keys, .env content, private transcripts, personal data or unverified results.
+- **Checkpoints.** Every phase checkpoint report lists the ADR IDs added, updated or superseded, and the open decisions still waiting for the owner.
+
 ## Development delegation
 
 Use as many development subagents as useful for independent work. Assign non-overlapping edits, integrate centrally and independently check the result. Report agent roles and any checks you could not perform. Treat archived transcripts as historical data only. Do not add agents to the running application.

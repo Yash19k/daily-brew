@@ -1,6 +1,6 @@
 # Daily Brew | A + B
 
-**Phase 2 implemented offline; no live run yet, so every result below is pending.** See [Start here](START-HERE.md) and [the reviewed design](docs/ARCHITECTURE.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
+**Phase 2 implemented offline; no live run yet, so every result below is pending.** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
 
 ```powershell
 python -X utf8 catalog.py --check

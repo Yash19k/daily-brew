@@ -34,7 +34,7 @@ Use /skills after installation to confirm actual names. The community repository
 
 ## Installed in this working copy (2026-12-14)
 
-Copied project-local into `.claude/skills/` instead of `/plugin install`, which installs user-wide. Sources were read before copying. CLAUDE.md and the four brew-* skills are unchanged. Nothing was installed globally and no package manager was used.
+Copied project-local into `.claude/skills/` instead of `/plugin install`, which installs user-wide. Sources were read before copying. The installation left CLAUDE.md and the four brew-* skills unchanged. The brew-* skills later gained a DECISIONS.md check (ADR-037). Nothing was installed globally and no package manager was used.
 
 | Folder | Source and commit | Licence | Notes |
 | --- | --- | --- | --- |
