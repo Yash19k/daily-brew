@@ -384,9 +384,9 @@ class SmokeTest(OfflineTest):
         self.assertNotIn(FAKE_KEY, out)
 
 class ArchiveTest(OfflineTest):
-    def test_archive_copies_output_with_input_hashes_and_never_overwrites(self):
+    def test_archive_moves_output_with_input_hashes_and_never_overwrites(self):
         from datetime import datetime, timezone
-        from tools.archive_starter import archive
+        from tools.archive_starter import archive, OUTPUT, TRACE
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for folder in ('kb', 'eval'):
@@ -394,22 +394,35 @@ class ArchiveTest(OfflineTest):
             for name in ('baseline.py', 'provider.py'):
                 shutil.copyfile(ROOT / name, root / name)
             self.assertRaises(SystemExit, archive, root)  # nothing to archive yet
-            source = root / 'results_baseline.json'
-            source.write_text('[{"answer": "FAKE test data, not a real run"}]', encoding='utf-8')
+            first = b'[{"answer": "FAKE test data, not a real run"}]'
+            trace = b'provider-call {"model_id": "FAKE test trace"}\n'
+            (root / OUTPUT).write_bytes(first)
+            (root / TRACE).write_bytes(trace)
             now = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
             folder = archive(root, now)
             self.assertEqual(folder, root / 'results' / 'starter-20260102T030405Z')
-            self.assertEqual((folder / source.name).read_bytes(), source.read_bytes())
+            self.assertEqual([(folder / n).read_bytes() for n in (OUTPUT, TRACE)], [first, trace])
+            self.assertFalse((root / OUTPUT).exists() or (root / TRACE).exists())  # moved, not copied
             inputs = json.loads((folder / 'inputs.json').read_text(encoding='utf-8'))
             self.assertEqual(inputs['archived_at_utc'], now.isoformat())
             hashed = set(inputs['sha256'])
             self.assertEqual(len([h for h in hashed if h.startswith('kb/')]), 17)
             self.assertTrue({'eval/questions.txt', 'eval/expected.md', 'baseline.py', 'provider.py'} <= hashed)
             self.assertFalse(any(Path(h).is_absolute() for h in hashed))  # no local paths or user names
-            source.write_text('[{"answer": "FAKE second run"}]', encoding='utf-8')
+            # A failed rerun writes nothing, so there is nothing stale left to archive again.
+            self.assertRaises(SystemExit, archive, root, datetime(2026, 1, 3, tzinfo=timezone.utc))
+            # Same timestamp: refuse before moving, so the new output stays where it is.
+            (root / OUTPUT).write_bytes(b'[{"answer": "FAKE second run"}]')
             self.assertRaises(FileExistsError, archive, root, now)
-            self.assertIn('not a real run', (folder / source.name).read_text(encoding='utf-8'))
-        self.assertFalse((ROOT / 'results').exists() and any((ROOT / 'results').glob('starter-20260102*')))
+            self.assertEqual((folder / OUTPUT).read_bytes(), first)
+            self.assertTrue((root / OUTPUT).is_file())
+            # Without the trace the output is still archived, with a warning that model IDs were not kept.
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                second = archive(root, datetime(2026, 1, 4, tzinfo=timezone.utc))
+            self.assertTrue((second / OUTPUT).is_file())
+            self.assertIn('model IDs', err.getvalue())
+        self.assertFalse((ROOT / 'results').exists() and any((ROOT / 'results').glob('starter-2026010*')))
 
 if __name__ == '__main__':
     unittest.main()

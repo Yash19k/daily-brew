@@ -25,11 +25,11 @@ python -X utf8 tools/smoke.py                # offline: settings and worst-case 
 New-Item -ItemType Directory -Force results | Out-Null
 cmd /c "python -X utf8 tools\smoke.py --live > results\smoke-live.txt 2>&1"   # ONE paid request, saved as UTF-8
 Get-Content -Encoding utf8 results\smoke-live.txt
-python -X utf8 baseline.py                   # employer starter: 15 paid requests, writes results_baseline.json
-python -X utf8 tools/archive_starter.py      # copy it to results/starter-<UTC time>/ with input hashes
+cmd /c "python -X utf8 baseline.py 2> results_baseline_calls.txt"   # employer starter: 15 paid requests
+python -X utf8 tools/archive_starter.py      # move both files to results/starter-<UTC time>/ with input hashes
 ```
 
-The smoke question is outside the frozen 15. `cmd /c` is used because `>` in Windows PowerShell 5.1 writes UTF-16. Run the archive step immediately, since running baseline.py again overwrites `results_baseline.json`. If one call fails or times out, the starter stops and writes nothing, but earlier calls may already be billed. Count them in spend and check the provider usage page.
+The smoke question is outside the frozen 15. `cmd /c` is used because `>` in Windows PowerShell 5.1 writes UTF-16. The baseline writes its answers to `results_baseline.json`. Its stderr goes to `results_baseline_calls.txt`, one `provider-call` line per request with the returned model ID, status and usage, because baseline.py itself discards them. Run the archive step immediately. It moves both files, so a stale output can never be archived twice. If one call fails or times out, the starter stops and writes no answers, but earlier calls may already be billed. Keep `results_baseline_calls.txt` (rename it before any rerun, which would overwrite it), count those calls in spend and check the provider usage page.
 
 ## Results pending
 
