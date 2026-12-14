@@ -433,6 +433,16 @@ class SmokeTest(OfflineTest):
                 self.assertRaises(SystemExit, self.run_smoke, '--live')
         self.assertEqual((sdk.client_kwargs, provider.CALLS), ([], []))
 
+    def test_the_zero_rupee_budget_blocks_every_live_call(self):
+        """Owner decision 2026-12-14 (DECISIONS.md ADR-045): budget ₹0, paid execution disabled by default."""
+        self.assertIn('BUDGET_INR=0\n', (ROOT / '.env.example').read_text(encoding='utf-8'))
+        sdk = self.fake_sdk(fake_response(fake_usage()))
+        with mock.patch.dict(os.environ, SMOKE_SETTINGS, BUDGET_INR='0'):
+            for argv in (('--live',), ()):
+                with self.subTest(argv=argv):
+                    self.assertRaises(SystemExit, self.run_smoke, *argv)
+        self.assertEqual((sdk.client_kwargs, sdk.requests, provider.CALLS), ([], [], []))
+
     def test_live_sends_one_request_and_never_prints_the_key(self):
         sdk = self.fake_sdk(fake_response(fake_usage()))
         with mock.patch.dict(os.environ, SMOKE_SETTINGS):

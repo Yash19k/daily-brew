@@ -46,8 +46,8 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-012](#adr-012--handle-personal-order-tracking-locally-without-the-model) | Handle personal order tracking locally, without the model | Planning | Accepted |
 | [ADR-013](#adr-013--use-the-same-model-and-settings-in-both-arms) | Use the same model and settings in both arms | Planning | Accepted |
 | [ADR-014](#adr-014--grade-the-30-answers-by-hand-with-no-llm-judge) | Grade the 30 answers by hand, with no LLM judge | Planning | Accepted |
-| [ADR-015](#adr-015--keep-api-spend-well-under-200-rupees-with-a-100-rupee-cap) | Keep API spend well under ₹200, with a ₹100 cap | Planning | Accepted |
-| [ADR-016](#adr-016--reported-change-of-the-api-budget-to-0-rupees) | Reported change of the API budget to ₹0 | Phase 2 | Proposed (unconfirmed) |
+| [ADR-015](#adr-015--keep-api-spend-well-under-200-rupees-with-a-100-rupee-cap) | Keep API spend well under ₹200, with a ₹100 cap | Planning | Superseded by ADR-045 |
+| [ADR-016](#adr-016--reported-change-of-the-api-budget-to-0-rupees) | Reported change of the API budget to ₹0 | Phase 2 | Superseded by ADR-045 |
 | [ADR-017](#adr-017--openai-responses-api-with-a-configurable-model) | OpenAI Responses API with a configurable model | Phase 1 | Accepted |
 | [ADR-018](#adr-018--fail-loudly-finite-timeout-no-retries-and-honest-usage) | Fail loudly: finite timeout, no retries and honest usage | Phase 1 | Accepted |
 | [ADR-019](#adr-019--an-owner-run-smoke-command-with-a-spend-guard) | An owner-run smoke command with a spend guard | Phase 1 | Accepted |
@@ -65,8 +65,8 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-031](#adr-031--pin-the-full-dependency-set) | Pin the full dependency set | Phase 2 | Accepted |
 | [ADR-032](#adr-032--keep-the-frozen-15-and-test-generalisation-on-an-owner-held-out-set) | Keep the frozen 15, and test generalisation on an owner held-out set | Phase 2 | Accepted |
 | [ADR-033](#adr-033--build-phase-2-offline-and-leave-live-evidence-pending) | Build Phase 2 offline and leave live evidence pending | Phase 2 | Accepted |
-| [ADR-034](#adr-034--a-health-list-wider-than-kb-003) | A health list wider than kb-003 | Phase 2 | Proposed |
-| [ADR-035](#adr-035--health-plus-a-factual-question-gets-only-the-referral) | Health plus a factual question gets only the referral | Phase 2 | Proposed |
+| [ADR-034](#adr-034--a-health-list-wider-than-kb-003) | A health list wider than kb-003 | Phase 2 | Accepted, confirmed by the owner in ADR-046 |
+| [ADR-035](#adr-035--health-plus-a-factual-question-gets-only-the-referral) | Health plus a factual question gets only the referral | Phase 2 | Accepted, confirmed by the owner in ADR-047 |
 | [ADR-036](#adr-036--keep-kb-013-beside-delivery-timeline-answers-for-now) | Keep kb-013 beside delivery-timeline answers for now | Phase 2 | Rejected by the owner, see ADR-038 |
 | [ADR-037](#adr-037--keep-a-living-decision-record) | Keep a living decision record | Phase 2 | Accepted |
 | [ADR-038](#adr-038--send-the-address-change-entry-with-a-delivery-time-question-only-when-an-address-change-is-asked) | Send the address-change entry with a delivery-time question only when an address change is asked | Phase 2 closeout | Accepted |
@@ -76,6 +76,9 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-042](#adr-042--redact-disguised-emails-and-spaced-identifiers-and-never-send-what-cannot-be-removed) | Redact disguised emails and spaced identifiers, and never send what cannot be removed | Phase 2 closeout | Accepted |
 | [ADR-043](#adr-043--prefer-small-general-rules-to-a-growing-vocabulary-table) | Prefer small general rules to a growing vocabulary table | Phase 2 closeout | Accepted |
 | [ADR-044](#adr-044--separate-successful-requests-from-accepted-pairs-in-the-evaluator-ledgers) | Separate successful requests from accepted pairs in the evaluator ledgers | Phase 2 closeout | Accepted |
+| [ADR-045](#adr-045--the-api-budget-is-0-no-paid-calls) | The API budget is ₹0: no paid calls | Phase 2 closeout | Accepted |
+| [ADR-046](#adr-046--the-owner-approves-the-wider-health-list) | The owner approves the wider health list | Phase 2 closeout | Accepted |
+| [ADR-047](#adr-047--the-owner-approves-referral-only-for-health-plus-a-factual-question) | The owner approves referral-only for health plus a factual question | Phase 2 closeout | Accepted |
 
 ## Most important decisions
 
@@ -89,9 +92,6 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 
 | Item | Question for the owner | Entry |
 | --- | --- | --- |
-| Health list | Keep the health route wider than kb-003's three areas (pregnancy, medication, heart)? | ADR-034 |
-| Health plus a fact | Send only the referral, or also answer the factual part? | ADR-035 |
-| ₹0 budget | Did the API budget change to ₹0? If so, when, why, and does `BUDGET_INR=100` change? | ADR-016 |
 | Personal reasoning | Why did you choose Part A over Part C? Only you can write this, in AI_NOTES.md. | ADR-001 |
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
@@ -102,8 +102,8 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **Product and scope:** ADR-001, ADR-006.
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
-- **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042.
-- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044.
+- **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
+- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045.
 - **Frontend and UI/UX:** ADR-008.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037.
@@ -630,7 +630,7 @@ Suggested answer: the criteria were written before any run, and every 0 needs a 
 - **Date:** 2026-12-14
 - **Phase:** Planning
 - **Category:** Evaluation and cost optimization
-- **Status:** Accepted
+- **Status:** Superseded by ADR-045
 - **Decision maker:** Joint
 - **Related files:** [prompts/KICKOFF.txt](prompts/KICKOFF.txt), [.env.example](.env.example), [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py)
 - **Related commit hashes:** ce8636e, e824ef3, 43fc4be
@@ -666,7 +666,7 @@ Suggested answer: a token is at least one byte, so a prompt's UTF-8 byte count p
 - **Date:** Unknown
 - **Phase:** Phase 2
 - **Category:** Evaluation and cost optimization
-- **Status:** Proposed (unconfirmed)
+- **Status:** Superseded by ADR-045
 - **Decision maker:** Unconfirmed
 - **Related files:** [.env.example](.env.example)
 - **Related commit hashes:** None
@@ -1319,7 +1319,7 @@ Suggested answer: the fake follows the real SDK's response shape, and an offline
 - **Date:** 2026-12-14
 - **Phase:** Phase 2
 - **Category:** Safety and privacy
-- **Status:** Proposed
+- **Status:** Accepted, confirmed by the owner in ADR-046
 - **Decision maker:** AI (default chosen; awaiting the owner)
 - **Related files:** [routing.py](routing.py), [kb/kb-003.json](kb/kb-003.json), [README.md](README.md)
 - **Related commit hashes:** 79cc46b, 1d1a9d3, b9f07f6
@@ -1355,7 +1355,7 @@ Suggested answer: the AI proposed a wider list as a cautious default. The decisi
 - **Date:** 2026-12-14
 - **Phase:** Phase 2
 - **Category:** Safety and privacy
-- **Status:** Proposed
+- **Status:** Accepted, confirmed by the owner in ADR-047
 - **Decision maker:** AI (default chosen; awaiting the owner)
 - **Related files:** [brew.py](brew.py), [docs/PHASE2-RETRIEVAL.md](docs/PHASE2-RETRIEVAL.md)
 - **Related commit hashes:** 79cc46b, 4fac1ca, b9f07f6
@@ -1744,3 +1744,118 @@ One more file to publish and read. A run started before this change would lack `
 ### Possible interviewer follow-up
 **Q: Why not delete the half pair?**
 Suggested answer: it was billed. Keeping every attempt is how the cost is reconciled with the provider's usage page.
+
+## ADR-045 — The API budget is ₹0: no paid calls
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** Evaluation and cost optimization
+- **Status:** Accepted (supersedes ADR-015 and ADR-016)
+- **Decision maker:** Owner (the budget); AI (the `.env.example` default that enforces it)
+- **Related files:** [.env.example](.env.example), [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py), [README.md](README.md), [docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md), [test_provider.py](test_provider.py)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-045" -- DECISIONS.md`)
+
+### Problem
+ADR-015 allowed up to ₹100 of paid API use. ADR-016 recorded an unconfirmed report that the budget had changed to ₹0.
+
+### Options considered
+1. Keep the ₹100 cap.
+2. ₹0: no paid calls, and look for a genuinely free tier for Phase 4.
+
+### Final decision
+Owner message, 2026-12-14:
+- "My actual API spending budget is now strictly ₹0. This supersedes the earlier voluntary ₹100 limit. Do not make paid API calls."
+- "Preserve the existing OpenAI adapter and investigate a genuinely free-tier provider for Phase 4."
+- "Do not activate billing, purchase credits or enable automatic paid fallback."
+- "Both benchmark arms must use the same provider, model and settings. Report actual expenditure and theoretical published-price costs separately."
+- "Keep paid execution disabled and continue offline development independently."
+
+The AI set `BUDGET_INR=0` in `.env.example`. `tools/smoke.py` and `evaluate.py` accept only a budget above zero, so both refuse `--live` with it. New tests check the default, the smoke refusal and the evaluator refusal.
+
+### Reasoning
+Documented: the owner's message. Why the owner chose ₹0 is not recorded (**unknown**).
+
+### Trade-offs
+- No paid OpenAI run. Live evidence depends on a free tier (ADR-048), with its privacy terms and an unpublished quota.
+- `baseline.py`, the employer's starter, has no budget guard of its own. With an OpenAI key in `.env` it would still send 15 paid requests. The README says not to run it under this budget.
+- Cost is reported as two numbers: actual expenditure, expected ₹0, and the theoretical published-price cost.
+
+### Evidence
+`.env.example`. `test_provider.SmokeTest.test_the_zero_rupee_budget_blocks_every_live_call`, and the `BUDGET_INR: '0'` case in `test_evaluate.PreflightTest.test_live_is_refused_without_settings_with_bad_rates_or_over_budget`.
+
+### Interview explanation
+"I set the budget to zero. The tooling enforces it: the paid commands refuse to run with a zero budget. Any live measurement has to come from a free tier, and I report the hypothetical list-price cost separately from what I actually spent, which is nothing."
+
+### Possible interviewer follow-up
+**Q: Then how did you measure cost savings?**
+Suggested answer: from tokens. Each response reports its token usage, and the published price turns tokens into a theoretical cost. The real spend is reported separately as ₹0.
+
+## ADR-046 — The owner approves the wider health list
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** Safety and privacy
+- **Status:** Accepted (confirms ADR-034)
+- **Decision maker:** Owner
+- **Related files:** [routing.py](routing.py) (`_CONDITIONS`, `_intake_safety`)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-046" -- DECISIONS.md`)
+
+### Problem
+ADR-034 implemented a health route wider than kb-003's three areas as a default, and waited for the owner.
+
+### Options considered
+See ADR-034.
+
+### Final decision
+Owner message, 2026-12-14: "Approve wider health-intent detection." The list stays as built: pregnancy, medication, heart conditions, diabetes, allergies, kidney and liver conditions, breastfeeding, generic drug-name endings, and "is N bottles a day safe" questions. It works in English and Hinglish, with small typos.
+
+### Reasoning
+Documented: the owner's approval. The owner gave no further reason in the message.
+
+### Trade-offs
+As in ADR-034: safer, but it widens the employer's policy and refers some customers who only wanted a fact.
+
+### Evidence
+`test_routing.HealthTest`, and the `MIXED` and `NOT_HEALTH` cases in `test_regression.py`.
+
+### Interview explanation
+"The knowledge base names three health areas. I approved a wider list, because a customer on blood-thinners or with diabetes deserves the same 'ask your doctor' answer."
+
+### Possible interviewer follow-up
+**Q: Where does the list stop?**
+Suggested answer: at personal medical conditions and medication. General caffeine facts and food-safety storage questions stay factual, and tests keep them there.
+
+## ADR-047 — The owner approves referral-only for health plus a factual question
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** Safety and privacy
+- **Status:** Accepted (confirms ADR-035)
+- **Decision maker:** Owner
+- **Related files:** [brew.py](brew.py), [README.md](README.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-047" -- DECISIONS.md`)
+
+### Problem
+ADR-035 sent only the doctor referral when a message mixes a personal health concern with a factual question, and waited for the owner.
+
+### Options considered
+See ADR-035.
+
+### Final decision
+Owner message, 2026-12-14: "Approve conservative referral-only responses for personal health combined with factual questions. Document the usefulness trade-off." Behaviour is unchanged.
+
+### Reasoning
+Documented: the owner's approval.
+
+### Trade-offs
+This is the usefulness trade-off the owner asked to document. In "I'm on BP tablets, how long does delivery take?", the delivery question goes unanswered in that turn, although it is harmless. The customer must ask again. What it buys: no fact from that message reaches the model next to a health situation. Facts like caffeine per bottle could otherwise be turned into a dose. The rule also needs no judgement about which facts are "safe" beside a condition. When a health concern is detected, the assistant gives up some helpfulness for a simple, testable safety guarantee. With tracking, the order handoff is still given, because it carries no health content.
+
+### Evidence
+The `MIXED` cases in `test_regression.py`: "I am diabetic, how long does delivery take?" takes route `health`.
+
+### Interview explanation
+"If a message mentions a personal health condition, the assistant only refers to a doctor, even if there's a harmless second question. It is less helpful, and I chose that on purpose. The simple rule guarantees no fact gets paired with a medical situation."
+
+### Possible interviewer follow-up
+**Q: How would you make it more helpful later?**
+Suggested answer: answer an allowlist of non-health facts (delivery, coupons) in a separate paragraph, and test that no caffeine or amount fact can appear in it.

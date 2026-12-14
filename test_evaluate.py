@@ -565,6 +565,7 @@ class PreflightTest(EvalTest):
         cases = [({key: None}, key) for key in evaluate.NEEDED]
         cases += [({key: bad}, key) for key in evaluate.RATES for bad in ('0', '-80', 'NaN', 'Infinity', 'abc')]
         cases.append(({'BUDGET_INR': str(worst - Decimal('0.01'))}, 'exceeds BUDGET_INR'))
+        cases.append(({'BUDGET_INR': '0'}, 'BUDGET_INR'))  # the owner's ₹0 budget (ADR-045) refuses every run
         for change, expected in cases:
             with self.subTest(change=change), mock.patch.dict(os.environ):
                 for key, value in change.items():
