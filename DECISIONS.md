@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run, an optional storefront chat widget was built on branch `feature/chat-widget`. It is off by default, leaves the measured code unchanged and awaits the owner's review (ADR-056). At the owner's request, its replies now show a safe Markdown subset (bold, lists) and the panel was redesigned (ADR-057).
+Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run, an optional storefront chat widget was built on branch `feature/chat-widget`. It is off by default and leaves the measured code unchanged (ADR-056). At the owner's request, its replies now show a safe Markdown subset (bold, lists) and the panel was redesigned (ADR-057). The owner had both merged to `main` on 2026-12-15 ("push it to main").
 
 ## Contents
 
@@ -87,8 +87,8 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-053](#adr-053--phase-4-provider-gemini-flash-lite-through-a-second-adapter) | Phase 4 provider: Gemini Flash-Lite through a second adapter | Phase 4 | Accepted |
 | [ADR-054](#adr-054--free-tier-budget-rule-billable-worst-case-0-only-with-the-owners-no-billing-statement) | Free-tier budget rule: billable worst case 0 only with the owner's no-billing statement | Phase 4 | Accepted |
 | [ADR-055](#adr-055--the-ai-ran-the-smoke-request-at-the-owners-request) | The AI ran the smoke request at the owner's request | Phase 4 | Accepted |
-| [ADR-056](#adr-056--an-optional-storefront-chat-widget-over-the-unchanged-brewanswer-off-by-default) | An optional storefront chat widget over the unchanged brew.answer, off by default | After the measured run | Proposed (branch `feature/chat-widget`) |
-| [ADR-057](#adr-057--show-brew-buddys-replies-as-safe-markdown-and-redesign-the-chat-panel) | Show Brew Buddy's replies as safe Markdown and redesign the chat panel | After the measured run | Proposed (extends ADR-056; branch `feature/chat-widget`) |
+| [ADR-056](#adr-056--an-optional-storefront-chat-widget-over-the-unchanged-brewanswer-off-by-default) | An optional storefront chat widget over the unchanged brew.answer, off by default | After the measured run | Accepted (merged to `main` at the owner's request) |
+| [ADR-057](#adr-057--show-brew-buddys-replies-as-safe-markdown-and-redesign-the-chat-panel) | Show Brew Buddy's replies as safe Markdown and redesign the chat panel | After the measured run | Accepted (extends ADR-056; merged to `main` at the owner's request) |
 
 ## Most important decisions
 
@@ -111,7 +111,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | AI incidents and logs | Choose and write three verified AI incidents in AI_NOTES.md (candidates with evidence: docs/PHASE5.md). Export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
 | Offer dates | `config/offer.json` ends at 2027-01-01 00:00 +05:30. After that a reviewer sees no banner unless the dates change; changing them is your decision, not a demo trick. | ADR-051 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
-| Chat widget | Review branch `feature/chat-widget`, try it live with your own `.env`, and decide whether to merge it. Also decide whether its free-tier model check, which you did not ask for, should stay, and whether the Markdown renderer (elements built one by one with text inside, never `innerHTML`) meets your "render with textContent" rule. | ADR-056, ADR-057 |
+| Chat widget | Merged to `main` at your request on 2026-12-15. Still open: whether its free-tier model check, which you did not ask for, should stay, and whether the Markdown renderer (elements built one by one with text inside, never `innerHTML`) meets your "render with textContent" rule. | ADR-056, ADR-057 |
 
 ## Decisions by category
 
@@ -2232,7 +2232,7 @@ Suggested answer: this request reported no thinking tokens, so it does not answe
 - **Date:** 2026-12-14
 - **Phase:** After the measured run (optional feature)
 - **Category:** Frontend and UI/UX
-- **Status:** Proposed. Built on branch `feature/chat-widget`, awaiting the owner's review; not merged to `main`.
+- **Status:** Accepted. Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). The free-tier model check is still open for the owner (Open decisions).
 - **Decision maker:** Owner (the request); AI (the design)
 - **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [frontend/vite.config.js](frontend/vite.config.js), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-056" -- DECISIONS.md`)
@@ -2314,7 +2314,7 @@ Suggested answer: the adapter has no spend guard of its own, and a public page c
 - **Date:** 2026-12-14
 - **Phase:** After the measured run (optional feature)
 - **Category:** Frontend and UI/UX
-- **Status:** Proposed (extends ADR-056). Built on branch `feature/chat-widget`, awaiting the owner's review; not merged to `main`.
+- **Status:** Accepted (extends ADR-056). Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). Whether the renderer meets the owner's "textContent" rule is still open (Open decisions).
 - **Decision maker:** Owner (the request); AI (the design)
 - **Related files:** [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [templates/product.html](templates/product.html), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-057" -- DECISIONS.md`)
