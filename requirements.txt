@@ -1,0 +1,2 @@
+# Needed only for live provider calls. Offline checks and tests use the standard library.
+openai==3.68.0

@@ -1,5 +1,6 @@
 # baseline.py: the naive version. Sends the WHOLE knowledge base every time.
 import glob, time, json
+import provider  # OpenAI adapter. Importing it needs no key and opens no connection.
 
 def load_kb():
     text = ""
@@ -19,7 +20,7 @@ def call_llm(system, user):
     """Plug in your provider here (Claude, OpenAI, Gemini, Groq...).
     Must return: (answer_text, input_tokens, output_tokens).
     Most provider responses include token usage; use those numbers."""
-    raise NotImplementedError
+    return provider.complete(system, user)
 
 def answer(question):
     kb = load_kb()
@@ -32,5 +33,6 @@ def answer(question):
 if __name__ == "__main__":
     questions = [q.strip() for q in open("eval/questions.txt", encoding="utf-8") if q.strip()]
     results = [answer(q) for q in questions]
-    json.dump(results, open("results_baseline.json", "w"), indent=2, ensure_ascii=False)
+    # UTF-8 output fix: without it Windows writes cp1252, fails on ₹ and leaves a truncated file after the paid calls.
+    json.dump(results, open("results_baseline.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     print("done:", len(results), "questions")
