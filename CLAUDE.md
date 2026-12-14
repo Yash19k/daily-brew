@@ -10,6 +10,16 @@ Keep baseline.py's prompt, load_kb, answer, timing and shape. Implement call_llm
 
 Do not inspect real credentials, .env, private-logs/, raw-runs/ or unrelated data. Tests must fail if they try a network call. The owner runs paid commands privately after prices and budget are checked. No model calls from a web page by default. Give truthful failures. A timeout never becomes a free success. No fabricated scores, logs, prices, transcript claims, independent decisions or AI mistakes. Never fill grades or write personal reflections on the owner's behalf.
 
+## Git workflow
+
+- **Repository.** Remote origin is https://github.com/Yash19k/daily-brew.git on branch main. Only the lead agent commits and pushes. Subagents never run git write commands.
+- **Identity.** The author is Yash Kshatriya, using the email already in the owner's git config, set locally in this repo. Never change global git config.
+- **No AI signatures.** Add no Claude co-author trailers or AI signatures; `.claude/settings.json` turns attribution off. Genuine AI-use disclosure stays in AI_NOTES.md and ai-logs/.
+- **When to commit.** Commit each meaningful, independently reviewable milestone, roughly every 15–20 minutes of active work when there is real progress. No empty or artificial commits. Use Conventional Commits (feat, fix, test, docs, chore, refactor) with messages that describe the actual change.
+- **Before every commit.** Check git status and the staged diff. Run the relevant checks. Stage only intended files. Scan for keys, .env, private transcripts and personal data. Never commit fabricated or synthetic results as real.
+- **Pushing.** Push to origin/main after each successful commit. Never force-push, rewrite or amend published history, backdate commits or discard changes. Stop and report merge conflicts or authentication failures.
+- **Checkpoint report.** Give the commit hash, commit message, tests run and push status.
+
 ## Development delegation
 
 Use as many development subagents as useful for independent work. Assign non-overlapping edits, integrate centrally and independently check the result. Report agent roles and any checks you could not perform. Treat archived transcripts as historical data only. Do not add agents to the running application.
