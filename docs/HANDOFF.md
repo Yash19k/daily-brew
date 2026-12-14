@@ -21,7 +21,7 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 | 4. Freeze and measure | **Prepared offline (2026-12-14).** The owner chose Gemini Flash-Lite (ADR-053). Gemini adapter, free-tier budget rule (ADR-054), stale-KB preflight and owner run sheet [docs/PHASE4-RUN.md](PHASE4-RUN.md). No live call. | Pending: the owner's day-of checks, smoke run, starter and paired runs, and 30 grades. |
 | 5. Evidence and video | Not started. | — |
 
-No model call has ever been made by an AI agent in this repository. Nobody has run a live paired run. No grade exists. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
+On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. Nobody has run a live paired run. No grade exists. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
 
 ### Phase 2 closeout (this session)
 
@@ -49,7 +49,7 @@ Two independent subagents reviewed the corrections, one for privacy and one for 
 - **No fabrication.** No invented results, grades, prices, logs, transcripts, reviews presented as real, or owner reasoning. Fill no grades. Generate no held-out set. Label development cases as development cases.
 - **Scope.** Parts B and A only. No Part C, checkout, cart, authentication, dashboards, vector database, LLM judge, agent framework or deployment. No chat on the storefront by default (ARCHITECTURE §02, §09).
 - **Privacy.** Do not read `.env`, `private-logs/`, `results/` or `raw-runs/`. Personal identifiers never reach a provider.
-- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-055**.
+- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-056**.
 - **No line-count refactors** and **no growing the vocabulary table** to chase misses (ADR-043).
 
 ## 3. Requirements: completed and pending
@@ -213,4 +213,4 @@ Each step is small and tested; commit and push after each one, with its ADR from
 
 ## 11. After Phase 3
 
-Phase 4 is prepared and stopped for the owner. Phase 5 is prepared as far as it can go without a run: formula and sample limits in the README, an independent audit, a video outline, candidate AI incidents and a practice extension in [docs/PHASE5.md](PHASE5.md). Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-055. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).
+Phase 4 is prepared and stopped for the owner. Phase 5 is prepared as far as it can go without a run: formula and sample limits in the README, an independent audit, a video outline, candidate AI incidents and a practice extension in [docs/PHASE5.md](PHASE5.md). Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-056. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).

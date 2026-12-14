@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live run waits for the owner. No API call has been made by the AI, and no measured result exists yet.
+Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. No measured result exists yet.
 
 ## Contents
 
@@ -86,6 +86,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-052](#adr-052--replace-the-storefront-design-with-the-owners-3d-prototype) | Replace the storefront design with the owner's 3D prototype | Phase 3 | Accepted |
 | [ADR-053](#adr-053--phase-4-provider-gemini-flash-lite-through-a-second-adapter) | Phase 4 provider: Gemini Flash-Lite through a second adapter | Phase 4 | Accepted |
 | [ADR-054](#adr-054--free-tier-budget-rule-billable-worst-case-0-only-with-the-owners-no-billing-statement) | Free-tier budget rule: billable worst case 0 only with the owner's no-billing statement | Phase 4 | Accepted |
+| [ADR-055](#adr-055--the-ai-ran-the-smoke-request-at-the-owners-request) | The AI ran the smoke request at the owner's request | Phase 4 | Accepted |
 
 ## Most important decisions
 
@@ -115,7 +116,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
-- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054.
+- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055.
 - **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
@@ -2178,3 +2179,47 @@ Retrospective (AI): the guard cannot see the billing account, so only the owner'
 ### Possible interviewer follow-up
 **Q: What if the free quota runs out mid-run?**
 Suggested answer: without billing, Gemini refuses with HTTP 429 rather than charging. The evaluator records `HTTPError 429`, stops, keeps the incomplete run, and `--resume` reruns only the unaccepted pairs.
+
+## ADR-055 — The AI ran the smoke request at the owner's request
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 4
+- **Category:** Evaluation and cost optimization
+- **Status:** Accepted
+- **Decision maker:** Owner
+- **Related files:** [tools/smoke.py](tools/smoke.py), [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-055" -- DECISIONS.md`)
+
+### Problem
+The project rules say only the owner runs live commands. The owner had filled `.env` with the key and set `FREE_TIER_NO_BILLING=yes`. Owner message, 2026-12-14: "i set FREE_TIER_NO_BILLING=yes, run the smoke test".
+
+### Options considered
+1. Refuse, and ask the owner to run it.
+2. Run the offline check, then exactly one live smoke request, and record it.
+
+### Final decision
+Option 2, for this one request only.
+- **The run.** The offline check showed a billable worst case of ₹0 and a theoretical ₹0.15 per call. The AI then sent one request through `tools/smoke.py --live`.
+- **The output.** It was saved to an ignored `results/smoke-live-<UTC time>.txt` file.
+- **The result.** It completed with these values:
+  - model `gemini-3.5-flash-lite` (returned `modelVersion` equal to the requested name);
+  - 1,089 input tokens and 46 output tokens;
+  - no thinking tokens reported;
+  - status `completed`.
+- **The rule stays.** The starter and paired runs, and all grading, stay with the owner unless the owner asks otherwise for a specific command.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): it was one free-tier request, the owner had made the no-billing statement, and the budget guard confirmed a billable worst case of 0 before sending.
+
+### Trade-offs
+The record no longer says that no AI ever made a call. The AI saw the smoke answer before the owner reviewed it. It is a fixed non-evaluation question, so no graded data was affected.
+
+### Evidence
+The smoke output file in `results/` (ignored by git, not published). The figures above are copied from its `provider-call` line.
+
+### Interview explanation
+"I let the agent send exactly one smoke request after I'd checked billing myself. I logged it as a decision, because it broke a rule I'd set."
+
+### Possible interviewer follow-up
+**Q: Did the 220-token cap include thinking tokens?**
+Suggested answer: this request reported no thinking tokens, so it does not answer that. Answers truncated in the paired run would be flagged as incomplete.

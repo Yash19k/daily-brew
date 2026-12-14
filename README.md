@@ -55,7 +55,7 @@ Still to do: actual transcripts and measured results.
 
 **Only the owner runs the live commands below** (`tools/smoke.py --live`, `baseline.py`, `evaluate.py --live`), following [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md). The budget stays ₹0 ([ADR-045](DECISIONS.md)). `BUDGET_INR=0` makes the tools refuse every call unless `PROVIDER=gemini` and the owner sets `FREE_TIER_NO_BILLING=yes` after confirming the Gemini project has no billing account ([ADR-053](DECISIONS.md), [ADR-054](DECISIONS.md)). Both arms use the same provider, model and settings. The OpenAI adapter is kept unchanged for `PROVIDER=openai`.
 
-Nothing below has been run against the real API in this repo. Run the commands from this folder after checking access, current prices and the dated FX rate. `tools/smoke.py` refuses `--live` until prices, FX and budget are set.
+Only the smoke request below has been sent against the real API: one free-tier Gemini request on 2026-12-14, which completed with 1,089 input and 46 output tokens ([ADR-055](DECISIONS.md)). The starter and paired runs have not been run. Run the commands from this folder after checking access, current prices and the dated FX rate. `tools/smoke.py` refuses `--live` until prices, FX and budget are set.
 
 ```powershell
 python -m venv .venv; .venv\Scripts\Activate.ps1   # if blocked: Set-ExecutionPolicy -Scope Process Bypass
