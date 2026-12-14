@@ -35,8 +35,10 @@ FAKE_MODEL = 'fake-model'
 RETURNED_MODEL = 'fake-model-2026-01-01'  # deliberately differs from the requested alias
 SYSTEM, USER = 'fake system prompt', 'fake question?'
 TOKEN_KEYS = ('input_tokens', 'cached_input_tokens', 'cache_write_tokens', 'output_tokens')
-SMOKE_SETTINGS = dict(INPUT_USD_PER_MILLION='2', OUTPUT_USD_PER_MILLION='4', USD_TO_INR='80',
-                      PRICE_DATE='synthetic', FX_DATE='synthetic', BUDGET_INR='100000')  # synthetic, not real prices
+SMOKE_SETTINGS = dict(INPUT_USD_PER_MILLION='2', OUTPUT_USD_PER_MILLION='4', USD_TO_INR='80', BUDGET_INR='100000',
+                      PRICE_DATE='synthetic', PRICE_SOURCE='synthetic', FX_DATE='synthetic',
+                      FX_SOURCE='synthetic')  # synthetic, not real prices
+FROZEN = [q.strip() for q in (ROOT / 'eval' / 'questions.txt').read_text(encoding='utf-8').splitlines() if q.strip()]
 
 class APITimeoutError(Exception):
     """Local stand-in: the real openai.APITimeoutError is not a builtin TimeoutError."""
@@ -341,11 +343,53 @@ class ProviderTest(OfflineTest):
         self.assertEqual([r['error'] for r in calls], [None, 'APITimeoutError'])
 
 class SmokeTest(OfflineTest):
-    def run_smoke(self, *argv):
+    def run_smoke(self, *argv, cwd=ROOT):
         out = io.StringIO()
-        with contextlib.chdir(ROOT), contextlib.redirect_stdout(out):  # main() chdirs; this restores the cwd
-            smoke.main(list(argv))
+        with contextlib.chdir(cwd), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            smoke.main(list(argv))  # main() chdirs to the root; contextlib.chdir restores the cwd afterwards
         return out.getvalue()
+
+    def prompt_bytes(self, question=smoke.QUESTION):
+        with contextlib.chdir(ROOT):
+            return len((baseline.SYSTEM_PROMPT.format(kb=baseline.load_kb()) + question).encode('utf-8'))
+
+    def test_plan_covers_the_frozen_questions(self):
+        self.assertNotIn(smoke.QUESTION.casefold(), {q.casefold() for q in FROZEN})
+        self.assertEqual(len(FROZEN), 15)
+        self.assertGreaterEqual(smoke.PLANNED_CALLS, 1 + len(FROZEN) + 2 * len(FROZEN))  # smoke, starter, paired run
+        bound = smoke.input_bound(self.prompt_bytes())
+        for question in FROZEN:  # the bound uses the smoke question; every frozen prompt must still fit with framing room
+            self.assertLessEqual(self.prompt_bytes(question) + 50, bound, question)
+
+    def test_runs_the_same_from_any_working_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = self.run_smoke(cwd=tmp)
+        self.assertIn(f'KB files in prompt=17 prompt_bytes={self.prompt_bytes()} ', out)
+
+    def test_reports_where_key_and_model_come_from(self):
+        self.assertIn('from environment', self.run_smoke().split('\n')[0])
+        del os.environ['OPENAI_API_KEY'], os.environ['OPENAI_MODEL']
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / '.env'
+            env_file.write_text(f'OPENAI_API_KEY={FAKE_KEY}\nOPENAI_MODEL=fake-model-from-file\n', encoding='utf-8')
+            with mock.patch.object(provider, 'ENV_PATH', env_file), \
+                    mock.patch.dict(os.environ, OPENAI_BASE_URL='https://example.invalid/v1'):
+                out = self.run_smoke()
+        self.assertEqual(out.split('\n')[0], 'model=fake-model-from-file from .env; key=set from .env')
+        self.assertIn('OPENAI_BASE_URL', out)
+        self.assertNotIn('example.invalid', out)  # names only, never values
+        self.assertNotIn(FAKE_KEY, out)
+
+    def test_rates_must_be_finite_and_above_zero(self):
+        sdk = self.fake_sdk(fake_response(fake_usage()))
+        for key in smoke.NUMBERS:
+            for bad in ('0', '-80', 'Infinity', 'NaN', '0.20 # per 1M', 'abc'):
+                with self.subTest(key=key, value=bad), mock.patch.dict(os.environ, SMOKE_SETTINGS, **{key: bad}):
+                    for argv in ((), ('--live',)):
+                        with self.assertRaises(SystemExit) as caught:
+                            self.run_smoke(*argv)
+                        self.assertIn(key, str(caught.exception))
+        self.assertEqual((sdk.client_kwargs, provider.CALLS), ([], []))
 
     def test_worst_case_matches_hand_arithmetic(self):
         values = dict(INPUT_USD_PER_MILLION='2', OUTPUT_USD_PER_MILLION='4', USD_TO_INR='80')  # synthetic
@@ -364,13 +408,16 @@ class SmokeTest(OfflineTest):
 
     def test_live_is_blocked_without_rates_or_over_budget(self):
         sdk = self.fake_sdk(fake_response(fake_usage()))
-        for missing in ('INPUT_USD_PER_MILLION', 'OUTPUT_USD_PER_MILLION', 'USD_TO_INR', 'PRICE_DATE', 'FX_DATE',
-                        'BUDGET_INR'):
+        self.assertEqual(len(smoke.NEEDED), 8)
+        for missing in smoke.NEEDED:
             with self.subTest(missing=missing), mock.patch.dict(os.environ, SMOKE_SETTINGS):
                 del os.environ[missing]
                 self.assertRaises(SystemExit, self.run_smoke, '--live')
-        with mock.patch.dict(os.environ, SMOKE_SETTINGS, BUDGET_INR='0.01'):
-            self.assertRaises(SystemExit, self.run_smoke, '--live')
+        one_call = smoke.worst_case_inr(self.prompt_bytes(), SMOKE_SETTINGS, calls=1)
+        # Enough for one call but not for the whole plan: the budget guards every planned call, not just this one.
+        for budget in (one_call * 2, smoke.worst_case_inr(self.prompt_bytes(), SMOKE_SETTINGS) - one_call / 2):
+            with self.subTest(budget=budget), mock.patch.dict(os.environ, SMOKE_SETTINGS, BUDGET_INR=str(budget)):
+                self.assertRaises(SystemExit, self.run_smoke, '--live')
         self.assertEqual((sdk.client_kwargs, provider.CALLS), ([], []))
 
     def test_live_sends_one_request_and_never_prints_the_key(self):
