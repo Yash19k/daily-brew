@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline and is waiting for the owner's checkpoint decisions. **Phase 3 (storefront) has not been approved and has not started.** No paid API call has been made by the AI, and no measured result exists yet.
+Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). **Phase 3 (storefront) is approved but has not started.** It begins in a fresh session from docs/HANDOFF.md (ADR-049). No paid API call has been made by the AI, and no measured result exists yet.
 
 ## Contents
 
@@ -80,6 +80,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-046](#adr-046--the-owner-approves-the-wider-health-list) | The owner approves the wider health list | Phase 2 closeout | Accepted |
 | [ADR-047](#adr-047--the-owner-approves-referral-only-for-health-plus-a-factual-question) | The owner approves referral-only for health plus a factual question | Phase 2 closeout | Accepted |
 | [ADR-048](#adr-048--phase-4-provider-a-free-tier-with-gemini-as-the-leading-candidate) | Phase 4 provider: a free tier, with Gemini as the leading candidate | Phase 2 closeout | Proposed |
+| [ADR-049](#adr-049--hand-off-to-a-fresh-session-before-phase-3) | Hand off to a fresh session before Phase 3 | Phase 2 closeout | Accepted |
 
 ## Most important decisions
 
@@ -97,7 +98,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
 | Phase 4 provider | Choose the free-tier provider and model for both arms, after re-checking its terms on the day (docs/PHASE4-PROVIDER.md). Gemini's free tier may use prompts to improve products. | ADR-048 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
-| Phase 3 | Approve Phase 3 (the storefront) when ready. It has not started. | ADR-008 |
+| Phase 3 review | Phase 3 (the storefront) is approved and starts in the next session. Review it at its checkpoint, before Phase 4. | ADR-008, ADR-049 |
 
 ## Decisions by category
 
@@ -108,7 +109,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048.
 - **Frontend and UI/UX:** ADR-008.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
-- **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037.
+- **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
 
 ## How this file is maintained
 
@@ -1905,3 +1906,43 @@ Every option needs a new adapter, because none matches the current Responses-API
 ### Possible interviewer follow-up
 **Q: Doesn't switching providers change your results?**
 Suggested answer: yes, which is why both arms use the same provider, model and settings in one run. The comparison is between the two arms, not against an OpenAI number.
+## ADR-049 — Hand off to a fresh session before Phase 3
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** Git and development workflow
+- **Status:** Accepted
+- **Decision maker:** Owner (the decision); AI (the content of the handoff)
+- **Related files:** [docs/HANDOFF.md](docs/HANDOFF.md), [CLAUDE.md](CLAUDE.md), [README.md](README.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-049" -- DECISIONS.md`)
+
+### Problem
+The closeout session's context was nearly used up. Phase 3 is a large piece of work, and a new session must not lose the owner's decisions, the ₹0 budget, or the Phase 3 instructions.
+
+### Options considered
+1. Continue into Phase 3 in the same session.
+2. Finish the closeout, write a handoff, commit and push, and stop.
+
+### Final decision
+Owner message, 2026-12-14: "Before starting Phase 3, prepare a complete session handoff … Stop before implementing Phase 3. Ensure a fresh Claude Code session can continue without losing any important context." Option 2.
+
+The handoff has three parts:
+- `docs/HANDOFF.md` has the status, the requirements, the architecture, the limitations, the skills, the Git rules, the ₹0 rules, the verification commands, and the owner's Phase 3 instructions verbatim with a suggested order.
+- `CLAUDE.md` now tells every session to read it first, and states the ₹0 budget and the Phase 3 stop.
+- This file's status paragraph and open-decisions table are updated.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): a written handoff, checked against the repository, is more reliable than a summarised conversation.
+
+### Trade-offs
+The handoff can go stale. CLAUDE.md requires updating it at each checkpoint, and HANDOFF.md says to trust the code and tests when they disagree.
+
+### Evidence
+docs/HANDOFF.md §9 lists the checks run before this commit: 183 tests, `check_starter.py` PASS and `catalog.py --check` OK.
+
+### Interview explanation
+"Long AI sessions lose context, so at each phase boundary I had the agent write a handoff that a fresh session reads first. It includes the rules it must not break, such as the zero budget and the frozen evaluation."
+
+### Possible interviewer follow-up
+**Q: How do you know the next session follows it?**
+Suggested answer: CLAUDE.md is loaded automatically and points to it. Its checkpoint report has to list the ADRs and checks, so a skipped rule shows up there.

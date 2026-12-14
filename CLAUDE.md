@@ -8,7 +8,14 @@ From this root run python -X utf8 tools/check_starter.py and python -X utf8 -m u
 
 Keep baseline.py's prompt, load_kb, answer, timing and shape. Implement call_llm only, plus imports and a documented UTF-8 output fix if needed. Never alter the supplied five facts. Keep the frozen questions, criteria and lock intact for this experiment. If the owner deliberately starts a new version, record the reason, review the exact diff and archive old runs first. Never match by evaluation ID, exact prompt or expected answer.
 
-Do not inspect real credentials, .env, private-logs/, raw-runs/ or unrelated data. Tests must fail if they try a network call. The owner runs paid commands privately after prices and budget are checked. No model calls from a web page by default. Give truthful failures. A timeout never becomes a free success. No fabricated scores, logs, prices, transcript claims, independent decisions or AI mistakes. Never fill grades or write personal reflections on the owner's behalf.
+Do not inspect real credentials, .env, private-logs/, raw-runs/ or unrelated data. Tests must fail if they try a network call. The API budget is strictly ₹0 (DECISIONS.md ADR-045): no agent or command may make a paid API call, activate billing, buy credits or add an automatic paid fallback. Live measurement waits for a genuinely free tier chosen by the owner (ADR-048). Both arms use the same provider, model and settings, and actual spend is reported separately from published-price cost. No model calls from a web page by default. Give truthful failures. A timeout never becomes a free success. No fabricated scores, logs, prices, transcript claims, independent decisions or AI mistakes. Never fill grades or write personal reflections on the owner's behalf.
+
+## Session start
+
+- **Read docs/HANDOFF.md first.** It holds the current status, the completed and pending requirements, the known limitations, the skills, and the exact next steps. Then read DECISIONS.md. Run the offline checks before changing anything.
+- **Phase gate.** Phases 1–2 are done offline, and the Phase 2 closeout is committed. The owner approved Phase 3 (the storefront); its instructions are quoted in docs/HANDOFF.md §10. Stop at the Phase 3 checkpoint, before Phase 4.
+- **Keep the handoff current.** At each checkpoint, update docs/HANDOFF.md's status, limitations, test count and next steps in the same commit as the work.
+- **Development cases only.** Never write the held-out set, fill grades or present development cases as evidence of generalisation. Prefer small, named, tested rules to growing the retrieval vocabulary table, and do not refactor files only to meet line counts (ADR-043).
 
 ## Git workflow
 
