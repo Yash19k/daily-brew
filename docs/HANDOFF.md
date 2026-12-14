@@ -21,7 +21,12 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 | 4. Freeze and measure | **Prepared offline (2026-12-14).** The owner chose Gemini Flash-Lite (ADR-053). Gemini adapter, free-tier budget rule (ADR-054), stale-KB preflight and owner run sheet [docs/PHASE4-RUN.md](PHASE4-RUN.md). No live call. | Pending: the owner's day-of checks, smoke run, starter and paired runs, and 30 grades. |
 | 5. Evidence and video | Not started. | — |
 
-On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. Nobody has run a live paired run. No grade exists. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
+On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. Live attempts on 2026-12-14, at the owner's request, with unchanged settings:
+- **Starter baseline.** Three attempts failed on a 30 s read timeout: at request 1, after 3 completed and after 11 completed. The starter writes no answers on a failure. Their traces are kept in the ignored `results/starter-failed-attempt{1,2,3}-calls.txt`.
+- **Paired run.** The paired run `run-20261214T140240Z` is incomplete: 1 of 15 pairs accepted. Question 2's baseline arm failed with HTTP 503, then timed out on resume. Successful requests took 1.9 to 19 s.
+- **Decision.** The owner chose to retry later with the same settings, not to raise the timeout. Resume with `python -X utf8 evaluate.py --live --resume run-20261214T140240Z`.
+
+No grade exists. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
 
 ### Phase 2 closeout (this session)
 
