@@ -27,7 +27,7 @@ On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit re
   - Five pairs failed before acceptance and are kept: question 2 four times, with HTTP 503 or a timeout while Gemini was slow, and question 12 once, with HTTP 429 (rate limit). The owner then supplied a new key and the run was resumed.
   - Two extra diagnostic requests and one probe pair were sent outside the run; they are not scored.
 
-No grade exists. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
+**Graded by the owner.** Baseline 15/15, optimized 14/15. Question 8 regressed: the local tracking template does not ask for the order number itself. At list price that is ₹38.98 against ₹11.61 per 1,000 questions. The run and the starter are published in `evidence/`, and the README table is filled from `tools/report.py`. The Phase 5 status is in docs/PHASE5.md. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
 
 ### Phase 2 closeout (this session)
 
@@ -64,10 +64,10 @@ From ARCHITECTURE §01. "Offline" means verified by tests without any model call
 
 | ID | Requirement | State | Evidence or gap |
 | --- | --- | --- | --- |
-| B1 | Five original facts plus 12 additions; the employer baseline runs | Done offline | `check_starter.py` locks the seeds. The live baseline run is pending: the owner runs it (docs/PHASE4-RUN.md §5). |
+| B1 | Five original facts plus 12 additions; the employer baseline runs | Done | `check_starter.py` locks the seeds. Starter run published: `evidence/starter/starter-20261214T140916Z/`. |
 | B2 | 15 frozen questions, one criterion each | Done | `eval/` is intact and hash-locked. |
 | B3 | A lower-cost strategy | Built | `brew.py`: local routes plus selected evidence. Savings are unmeasured. |
-| B4 | Same questions, 30 personal verdicts, honest metrics | Tooling done | `evaluate.py`, `tools/report.py`. Provider chosen (ADR-053). Pending: the owner's live run, the owner's 30 grades, the README table. |
+| B4 | Same questions, 30 personal verdicts, honest metrics | Done | `evaluate.py`, `tools/report.py`. Done: run-20261214T140240Z, 30 owner grades, the README table. |
 | A1 | Two JSON files, one layout | Done offline | `products/*.json` → `catalog.products()` → `app.py` → `templates/product.html` → `frontend/src/` (built to `static/dist/`). |
 | A2 | Classic: 200 ml × 6, ₹540, MRP ₹600, three benefits, ingredients, serving, four FAQs, reviews | Done offline | `catalog.py` and `test_storefront.py`; screenshots in `evidence/phase3/`. |
 | A3 | Config-controlled offer with automatic start and expiry | Done offline | Server state plus a clamped client timer (ADR-051); both transitions checked in headless Edge with the fixture clock. |

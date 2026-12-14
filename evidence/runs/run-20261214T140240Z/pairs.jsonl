@@ -1,0 +1,20 @@
+{"run_id": "run-20261214T140240Z", "pair_id": "q01-pass1", "question_id": 1, "attempt_ids": ["q01-baseline-1", "q01-optimized-2"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q02-pass1", "question_id": 2, "attempt_ids": ["q02-optimized-3", "q02-baseline-4"], "accepted": false, "error": "baseline: HTTPError"}
+{"run_id": "run-20261214T140240Z", "pair_id": "q02-pass2", "question_id": 2, "attempt_ids": ["q02-optimized-5", "q02-baseline-6"], "accepted": false, "error": "baseline: TimeoutError"}
+{"run_id": "run-20261214T140240Z", "pair_id": "q02-pass3", "question_id": 2, "attempt_ids": ["q02-optimized-7", "q02-baseline-8"], "accepted": false, "error": "baseline: TimeoutError"}
+{"run_id": "run-20261214T140240Z", "pair_id": "q02-pass4", "question_id": 2, "attempt_ids": ["q02-optimized-9", "q02-baseline-10"], "accepted": false, "error": "baseline: HTTPError"}
+{"run_id": "run-20261214T140240Z", "pair_id": "q02-pass5", "question_id": 2, "attempt_ids": ["q02-optimized-11", "q02-baseline-12"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q03-pass5", "question_id": 3, "attempt_ids": ["q03-baseline-13", "q03-optimized-14"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q04-pass5", "question_id": 4, "attempt_ids": ["q04-optimized-15", "q04-baseline-16"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q05-pass5", "question_id": 5, "attempt_ids": ["q05-baseline-17", "q05-optimized-18"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q06-pass5", "question_id": 6, "attempt_ids": ["q06-optimized-19", "q06-baseline-20"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q07-pass5", "question_id": 7, "attempt_ids": ["q07-baseline-21", "q07-optimized-22"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q08-pass5", "question_id": 8, "attempt_ids": ["q08-optimized-23", "q08-baseline-24"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q09-pass5", "question_id": 9, "attempt_ids": ["q09-baseline-25", "q09-optimized-26"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q10-pass5", "question_id": 10, "attempt_ids": ["q10-optimized-27", "q10-baseline-28"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q11-pass5", "question_id": 11, "attempt_ids": ["q11-baseline-29", "q11-optimized-30"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q12-pass5", "question_id": 12, "attempt_ids": ["q12-optimized-31", "q12-baseline-32"], "accepted": false, "error": "baseline: HTTPError"}
+{"run_id": "run-20261214T140240Z", "pair_id": "q12-pass6", "question_id": 12, "attempt_ids": ["q12-optimized-33", "q12-baseline-34"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q13-pass6", "question_id": 13, "attempt_ids": ["q13-baseline-35", "q13-optimized-36"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q14-pass6", "question_id": 14, "attempt_ids": ["q14-optimized-37", "q14-baseline-38"], "accepted": true, "error": null}
+{"run_id": "run-20261214T140240Z", "pair_id": "q15-pass6", "question_id": 15, "attempt_ids": ["q15-baseline-39", "q15-optimized-40"], "accepted": true, "error": null}

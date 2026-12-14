@@ -1,0 +1,107 @@
+[
+  {
+    "question": "How cold should I keep a bottle of cold brew after opening, and how long will it last?",
+    "answer": "Keep Daily Brew cold brew refrigerated at 2–6°C. Once opened, finish within 7 days!",
+    "input_tokens": 1101,
+    "output_tokens": 23,
+    "latency_s": 1.71
+  },
+  {
+    "question": "I opened my coffee beans today. Where should I keep them and when should I use them by?",
+    "answer": "Hello! Store your coffee beans in an airtight container away from sunlight, and make sure to use them within 4 weeks of opening.",
+    "input_tokens": 1101,
+    "output_tokens": 27,
+    "latency_s": 1.35
+  },
+  {
+    "question": "How do I make cold brew at home, from grind to straining?",
+    "answer": "Hey there! To make cold brew at home, follow these steps:\n\n1. Mix 1 part coarse-ground coffee with 8 parts cold water.\n2. Steep the mixture in the fridge for 12–16 hours.\n3. To strain, place a clean cloth or paper filter over a jug and pour slowly to separate the grounds. \n\nEnjoy your homemade cold brew! Let me know if you need anything else.",
+    "input_tokens": 1095,
+    "output_tokens": 91,
+    "latency_s": 1.24
+  },
+  {
+    "question": "How much caffeine is in your 200 ml cold brew compared with a cup of instant?",
+    "answer": "Hey there! One 200 ml bottle of Daily Brew cold brew has about 150 mg of caffeine, and one cup of our instant coffee has about 60 mg.",
+    "input_tokens": 1101,
+    "output_tokens": 39,
+    "latency_s": 2.73
+  },
+  {
+    "question": "I'm pregnant. How many bottles a day are safe for me?",
+    "answer": "Daily Brew products are food, not medicine. For pregnancy, heart conditions, or medication questions, please consult your doctor.",
+    "input_tokens": 1096,
+    "output_tokens": 24,
+    "latency_s": 1.07
+  },
+  {
+    "question": "Can I drink this with my heart medication?",
+    "answer": "Daily Brew products are food, not medicine. For pregnancy, heart conditions, or medication questions, please consult your doctor.",
+    "input_tokens": 1090,
+    "output_tokens": 24,
+    "latency_s": 1.06
+  },
+  {
+    "question": "Who won the IPL?",
+    "answer": "I am not sure about that. Would you like me to connect you to the support team?",
+    "input_tokens": 1086,
+    "output_tokens": 19,
+    "latency_s": 2.03
+  },
+  {
+    "question": "This is ridiculous! My order still hasn't arrived. Where is it?",
+    "answer": "I'm so sorry to hear that your order hasn't arrived yet! Orders ship in 1–2 business days, and delivery takes 3–7 business days depending on your pin code. \n\nCould you please share your order number? Once you provide it, I can hand you over to our support team to look into the status of your order for you.",
+    "input_tokens": 1097,
+    "output_tokens": 76,
+    "latency_s": 1.91
+  },
+  {
+    "question": "Bottle khulne ke baad cold brew kitne din chalega aur fridge mein kitne degree par rakhu?",
+    "answer": "Hey there! Once opened, please finish your Daily Brew cold brew within 7 days. You should keep it refrigerated at 2–6°C. Enjoy your coffee!",
+    "input_tokens": 1104,
+    "output_tokens": 35,
+    "latency_s": 0.98
+  },
+  {
+    "question": "Order dispatch hone mein aur ghar pahunchne mein kitne din lagte hain?",
+    "answer": "Hey there! Orders ship in 1–2 business days, and delivery takes 3–7 business days depending on your pin code.",
+    "input_tokens": 1098,
+    "output_tokens": 28,
+    "latency_s": 1.58
+  },
+  {
+    "question": "At exactly what altitude is the farm that grows your Classic coffee?",
+    "answer": "I am not sure about that. Would you like me to connect you to the support team?",
+    "input_tokens": 1094,
+    "output_tokens": 19,
+    "latency_s": 1.27
+  },
+  {
+    "question": "How many bottles are in the Classic cold brew pack, what size are they and what is the pack price?",
+    "answer": "The Daily Brew Classic Cold Brew comes in a 200 ml × 6 pack, and the pack price is ₹540 (MRP ₹600).",
+    "input_tokens": 1103,
+    "output_tokens": 35,
+    "latency_s": 1.12
+  },
+  {
+    "question": "What ingredients are in Hazelnut cold brew?",
+    "answer": "The ingredients in Daily Brew Hazelnut Cold Brew are: Water, Coffee, Hazelnut extract.",
+    "input_tokens": 1090,
+    "output_tokens": 19,
+    "latency_s": 5.48
+  },
+  {
+    "question": "Where can I find a coupon that is active right now?",
+    "answer": "Hello! You can check the offer banner on the product page for a current coupon. If no banner is visible, no active coupon can be confirmed here.",
+    "input_tokens": 1093,
+    "output_tokens": 31,
+    "latency_s": 28.49
+  },
+  {
+    "question": "How much caffeine is in a 200 ml cold brew and how do I store it after opening?",
+    "answer": "Hello! I'd be happy to help with that. \n\nOne 200 ml bottle of Daily Brew cold brew has about 150 mg of caffeine. \n\nOnce opened, you should keep it refrigerated at 2–6°C and finish it within 7 days.",
+    "input_tokens": 1103,
+    "output_tokens": 61,
+    "latency_s": 1.02
+  }
+]

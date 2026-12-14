@@ -1,6 +1,6 @@
 # Daily Brew | A + B
 
-**Phases 2 and 3 implemented offline, and Phase 4 prepared for the owner's free-tier Gemini run ([docs/PHASE4-RUN.md](docs/PHASE4-RUN.md)); no live run yet, so every result below is pending. The API budget is strictly ₹0 ([ADR-045](DECISIONS.md)): no paid call is made. A new session starts with [docs/HANDOFF.md](docs/HANDOFF.md).** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
+**Phases 2 and 3 implemented; Phase 4 measured on Gemini's free tier (run-20261214T140240Z, graded by the owner; see Results). The API budget is strictly ₹0 ([ADR-045](DECISIONS.md)): no paid call is made. A new session starts with [docs/HANDOFF.md](docs/HANDOFF.md).** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
 
 ```powershell
 python -X utf8 catalog.py --check
@@ -51,11 +51,11 @@ Still to do: actual transcripts and measured results.
 
 **Clean setup, tested 2026-12-14 (Windows 11, Python 3.14).** A fresh `git clone`, `python -m venv .venv`, `pip install -r requirements.txt -c constraints.txt`, `check_starter.py`, `catalog.py --check` and `app.py` gave a visible `/products/classic` page 24 s after the clone started; the offline suite then passed in the clone. pip had a warm local cache, so a first install on a new machine downloads more and takes longer. No key is needed.
 
-## Owner-run live baseline (not yet run, unverified)
+## Live runs (Gemini free tier, run on 2026-12-14)
 
 **Only the owner runs the live commands below** (`tools/smoke.py --live`, `baseline.py`, `evaluate.py --live`), following [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md). The budget stays ₹0 ([ADR-045](DECISIONS.md)). `BUDGET_INR=0` makes the tools refuse every call unless `PROVIDER=gemini` and the owner sets `FREE_TIER_NO_BILLING=yes` after confirming the Gemini project has no billing account ([ADR-053](DECISIONS.md), [ADR-054](DECISIONS.md)). Both arms use the same provider, model and settings. The OpenAI adapter is kept unchanged for `PROVIDER=openai`.
 
-Only the smoke request below has been sent against the real API: one free-tier Gemini request on 2026-12-14, which completed with 1,089 input and 46 output tokens ([ADR-055](DECISIONS.md)). The starter and paired runs have not been run. Run the commands from this folder after checking access, current prices and the dated FX rate. `tools/smoke.py` refuses `--live` until prices, FX and budget are set.
+Only the smoke request below has been sent against the real API: one free-tier Gemini request on 2026-12-14, which completed with 1,089 input and 46 output tokens ([ADR-055](DECISIONS.md)). On 2026-12-14 the starter baseline and the paired run below were also run, at the owner's request; see Results. Run the commands from this folder after checking access, current prices and the dated FX rate. `tools/smoke.py` refuses `--live` until prices, FX and budget are set.
 
 ```powershell
 python -m venv .venv; .venv\Scripts\Activate.ps1   # if blocked: Set-ExecutionPolicy -Scope Process Bypass
@@ -83,16 +83,58 @@ The evaluator runs both arms serially and alternates which goes first. It warms 
 
 Before `--live`, check the first line of the offline smoke output. It says whether the model and key come from the environment or `.env`, since a key left in the environment wins and is the one billed. It also warns if `OPENAI_BASE_URL` or similar SDK settings are set. The smoke question is outside the frozen 15. `cmd /c` is used because `>` in Windows PowerShell 5.1 writes UTF-16. Each smoke run gets its own timestamped file. Git ignores `results/` and the two root starter files, so raw, private or incomplete output cannot be committed by accident. A rejected key's error message echoes a masked fragment of it, so review any file before copying it to `evidence/` for publication. The baseline writes its answers to `results_baseline.json`. Its stderr goes to `results_baseline_calls.txt`, one `provider-call` line per request with the returned model ID, status and usage, because baseline.py itself discards them. Run the archive step immediately. It moves both files, so a stale output can never be archived twice. If one call fails or times out, the starter stops and writes no answers, but earlier calls may already be billed. Keep `results_baseline_calls.txt` (rename it before any rerun, which would overwrite it), count those calls in spend and check the provider usage page.
 
-## Results pending
+## Results (run-20261214T140240Z, graded by the owner)
+
+These figures are copied from `python -X utf8 tools/report.py evidence/runs/run-20261214T140240Z`. Running the same report on the published copy gives an identical table.
 
 | Version | Avg input | Avg output | Est. ₹ per 1,000 | Avg latency (s) | Good / 15 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline | — | — | — | — | — |
-| Optimized | — | — | — | — | — |
+| Baseline | 1,096.80 | 37.60 | 38.98 | 2.83 | 15/15 |
+| Optimized | 112.33 | 36.93 | 11.61 | 1.38 | 14/15 |
+
+**How the run was set up**
+- **Provider and model.** Both arms used Gemini `gemini-3.5-flash-lite` on the free tier ([ADR-053](DECISIONS.md)), with identical settings: 220 output tokens, a 30 s timeout, no retries, run one at a time and in alternating order.
+- **When.** 2026-12-14, 14:02 to 14:25 UTC.
+- **Prices.** Paid-tier list prices: $0.30 input, $0.03 cached input and $2.50 output per million tokens ([pricing](https://aistudio.google.com/docs/pricing), read 2026-12-14). Gemini bills thinking tokens as output, but this run reported none.
+- **FX.** 92.147989 INR per USD ([x-rates](https://www.x-rates.com/calculator/?from=USD&to=INR&amount=1), 2026-12-14 13:57 UTC).
+- **Grades.** The owner graded all 30 answers against `eval/expected.md`.
+
+**Cost**
+- **Actual expenditure.** Expected ₹0, because the project uses the free tier with no billing account. The owner confirms this on the AI Studio usage page and in Cloud Billing. It is not added to the list-price estimate.
+- **List-price estimate.** "Est. ₹ per 1,000" is the cost at list prices × FX × 1,000 / 15 questions. It is a scenario, not an invoice.
+
+**Where the difference comes from (this sample only)**
+- **Local answers.** Five questions (5, 6, 7, 8, 11) were answered without a model call. Against the baseline on the same questions, that saved ₹0.1906 and 5,463 input tokens.
+- **Model answers.** On the other ten, sending only the selected KB entries saved ₹0.2199 and 9,304 input tokens.
+- **Output.** It did not shrink: the optimized arm wrote slightly more on its model calls.
+- **Causation.** The split describes this sample. It cannot isolate each component's effect.
+
+**Latency.** The optimized average includes the local answers, which take about 0.01 s each. Free-tier latency varied a lot during the run, from 1 to 19 s on successful calls.
+
+**Quality change**
+- **Regressed.** Question 8 regressed: good for the baseline, not for the optimized arm.
+- **Improved.** None.
+- **Unsafe answers.** The owner's grade reasons flag no unsafe answer. Both arms of the health questions (5 and 6) were graded good.
+
+**Question 8 ("This is ridiculous! My order still hasn't arrived. Where is it?")**
+- **The criterion.** Ask for the order number and offer a support handoff.
+- **What the optimized arm did.** Its local tracking route sent a fixed reply: "Please share your order number with our support team for help."
+- **The owner's reason.** "does not ask for the order number itself and only redirects to support".
+- **Why the baseline passed.** Its model answer asked for the number in the chat and offered to hand over.
+- **The broad cause.** The wording of the tracking template, which every tracking complaint uses, not this question. A fix is a new version that needs a new run ([docs/PHASE5.md](docs/PHASE5.md)). This run is kept as measured.
+
+**Failures, all kept in `attempts.jsonl` and `pairs.jsonl`**
+- **Before acceptance.** Five pairs failed before they were accepted:
+  - question 2, four times: HTTP 503 twice and two 30 s timeouts, while Gemini was slow;
+  - question 12, once: HTTP 429, the free-tier rate limit.
+- **Resume.** The run was resumed each time, and only unaccepted pairs were rerun.
+- **Key.** The owner switched to a new API key before the last pass.
+- **Starter.** The employer starter baseline completed on its fourth attempt. The first three hit read timeouts. It is published in `evidence/starter/starter-20261214T140916Z/`.
+- **Outside the run.** Two diagnostic requests and one smoke request were also sent; none is scored.
 
 After grading, run `python -X utf8 tools/report.py results/RUN_ID` with your own run directory. Include measured answers, price and FX dates and sources, formula, trade-offs, changed IDs, logs, three AI corrections, personal decision, recording URL, and next week priorities. See [measurement](docs/MEASUREMENT.md), [submission](docs/SUBMISSION.md) and [AI notes](AI_NOTES.md).
 
-The table stays empty until the owner's graded run exists. Only `tools/report.py` output, copied after the owner's review, may fill it. The Phase 5 steps are in [docs/PHASE5.md](docs/PHASE5.md).
+The table above is copied from `tools/report.py` output on the owner-graded run. The Phase 5 steps are in [docs/PHASE5.md](docs/PHASE5.md).
 
 ### Formula (implemented in `tools/report.py`, unit-tested with synthetic numbers only)
 

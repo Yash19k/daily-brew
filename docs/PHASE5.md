@@ -8,17 +8,43 @@ Prepared on 2026-12-14, **before any live run**. The owner's Phase 5 instruction
 
 | Step | State | What unblocks it |
 | --- | --- | --- |
-| Inspect the sanitized run | **Blocked** | The owner's paired run (docs/PHASE4-RUN.md §5), then `tools/publish_run.py`. |
-| Recompute metrics with `tools/report.py` | **Blocked** | The owner's 30 grades in `results/<run>/grades.csv`. |
-| Trace one billed row and one local route | **Blocked** for the run. The offline trace exists: `python -X utf8 tools/trace.py` | A published run in `evidence/runs/`. |
-| Grade changes and unsafe answers | **Blocked** | The owner's grades. `report.py` prints the regressed and improved IDs. |
-| README: measured table | **Blocked**; the table is still empty | `report.py` output, after the owner's review. |
+| Inspect the sanitized run | Done: published to `evidence/runs/run-20261214T140240Z/` and `evidence/starter/starter-20261214T140916Z/`; the publish scan passed | — |
+| Recompute metrics with `tools/report.py` | Done: the table from `evidence/runs/` is identical to the one from `results/` | — |
+| Trace one billed row and one local route | Done (below) | — |
+| Grade changes and unsafe answers | Done: question 8 regressed, none improved, and the owner's reasons flag no unsafe answer | — |
+| README: measured table | Done (README, "Results") | — |
 | README: formula and sample limitations | Done (README, "Results pending") | — |
 | README: next-week plan | **Owner** | The owner chooses. Candidates are below. |
 | /brew-audit | Done as an independent read-only review. Findings are below. | The owner can rerun `/brew-audit` after the live run. |
 | 4:45 video outline | Drafted below. The mistake segment is for the owner to choose. | The recording itself is the owner's. |
 | Practice extension | Below. | — |
 | Clean-clone setup | Tested: 24 s from `git clone` to a visible page, with a warm pip cache (README). | — |
+
+## Independent traces (2026-12-14, from `evidence/runs/run-20261214T140240Z/`)
+
+**A model call: the optimized arm of question 1** (`q01-optimized-2`)
+- **The record.** Route `retrieval`, evidence `kb-001`. 151 input, 0 cached and 23 output tokens, the same as its `attempts.jsonl` call.
+- **The model.** The call returned `gemini-3.5-flash-lite`.
+- **The cost by hand.** ((151 − 0) × 0.30 + 0 × 0.03 + 23 × 2.50) / 1,000,000 = 0.0001028 USD, which is ₹0.00947281 at 92.147989.
+- **The total.** Summing all 15 optimized rows this way gives ₹11.6137 per 1,000, the same as `report.py`.
+
+**A local answer: the optimized arm of question 8** (`q08-optimized-23`)
+- **The record.** Route `tracking`. Zero input, cached and output tokens, model ID null, 0 provider calls and 0.0134 s measured.
+- **The check.** `brew.plan()` run offline gives the same route and the identical reply text.
+
+## Question 8 regression: broad cause and candidate fix (the owner decides)
+
+**What failed**
+- **The fixed reply.** The tracking route answers every "where is my order" complaint that has no order number with one fixed reply. That reply tells the customer to "share your order number with our support team for help".
+- **The criterion and the grade.** The criterion asks the assistant to request the order number and offer a support handoff. The owner graded it 0: "does not ask for the order number itself and only redirects to support".
+
+**The cause**
+The cause is the template wording in `brew.py`'s tracking reply. It is shared by every tracking complaint, so it is not specific to this question.
+
+**The candidate fix**
+- **The change.** Reword the template to ask for the order number in the chat and offer the handoff. Add a test on several tracking phrasings, not on the frozen question.
+- **Run first.** Make the change after the owner's held-out set exists, and run that set first.
+- **What not to do.** This would be a new version with a new run. Do not edit the measured run, and do not change the frozen questions or criteria.
 
 ## After the owner's graded run (agent steps, in order)
 

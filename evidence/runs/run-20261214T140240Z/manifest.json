@@ -1,0 +1,304 @@
+{
+  "run_id": "run-20261214T140240Z",
+  "mode": "live",
+  "status": "complete",
+  "started_utc": "2026-12-14T14:02:40+00:00",
+  "finished_utc": "2026-12-14T14:25:54+00:00",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "model_id": "gemini-3.5-flash-lite",
+  "input_rate": "0.30",
+  "cached_rate": "0.03",
+  "output_rate": "2.50",
+  "inr_per_usd": "92.147989",
+  "price_source": "https://aistudio.google.com/docs/pricing",
+  "price_date": "2026-12-14",
+  "fx_source": "https://www.x-rates.com/calculator/?from=USD&to=INR&amount=1",
+  "fx_date": "2026-12-14T13:57Z",
+  "budget_inr": "0",
+  "worst_case_inr": "4.6454",
+  "free_tier_no_billing": true,
+  "settings": {
+    "provider": "gemini",
+    "api": "generateContent v1beta",
+    "max_output_tokens": 220,
+    "thinking": "model default, not sent",
+    "temperature": "not sent",
+    "timeout_s": 30.0,
+    "retries": 0,
+    "redirects": "refused",
+    "warm_up": true,
+    "serial": true,
+    "arm_order": "odd question IDs baseline first, even IDs optimized first",
+    "timing": "time.perf_counter around each whole arm call; baseline latency_s kept as starter_latency_s"
+  },
+  "hashes": {
+    "eval/questions.txt": "45073e027bb884dd7a948a85269ad40fbaca61cd1455f16bf7026ad0c8245ea2",
+    "eval/expected.md": "734729e80c4f8e59a07fcb029ae4e7dfc28f879e228ed440edf523f48ee232c3",
+    "kb/kb-001.json": "4b21d5df8eaa09a93a4a9780f0e8c414517a07fd0cb0659b552db5f81d785797",
+    "kb/kb-002.json": "d7b36548bcdf78e006430a601d9019714c1b865e1da27c6a319eb35b6c423b7c",
+    "kb/kb-003.json": "fb000f2b30dc946a164b911905a247b26526c77b4f46e9e23daf391c8c1f486c",
+    "kb/kb-004.json": "9dcc00ec7e8acc45147c0db887cf8de4168a0e66413046c03c6495ebca8a156f",
+    "kb/kb-005.json": "580347a1f42ea5cea85b5c93094253cb0b0d9396f947ccfcb6df0a27f0723141",
+    "kb/kb-006.json": "60cd4da01bdeeadf74d3f27095982255d9d43895569113a5517d51ebe8fc5224",
+    "kb/kb-007.json": "9ed777894565adbd7bf07cd100e5cb05bf319c2d294273865a3c18b7627e9a20",
+    "kb/kb-008.json": "6ca398c2965307fd77578480ae9886d24f790a2d646b30e7aa1bc871d94246dd",
+    "kb/kb-009.json": "2eb911706a5d24d5c62c6525216db9dfd26c3b3d1c024f282b76928ffc683dec",
+    "kb/kb-010.json": "32cf176fe2ec5b17c5cc04c97a9f57a572371ebc5720e2443ad0f3298d82a0f3",
+    "kb/kb-011.json": "d4aa95975bac44e3b9cbc9cebc4d0dfcf8b570b8db5b4473f05e6760fbcff431",
+    "kb/kb-012.json": "186959f9adce9f3da13bd48e3f48a91c4851cdbe2bcad42db8dcba1df0dd25da",
+    "kb/kb-013.json": "396189294b744a3c184fa9901271d44f0a4e15ebc3e5d09c25b7ebbaa96bda6d",
+    "kb/kb-014.json": "a42c6fb1ea71836854ded9168117e7e418c001af8c3dfea305dec421be3e7aa0",
+    "kb/kb-015.json": "40f36293e366af40e98a82a644afc4b6dc3a3c60e275d60cd18fdef1b8de51dd",
+    "kb/kb-016.json": "67f447280debc45484b0e58f4a7e680d15540c422add05d0e826a9963be10b2a",
+    "kb/kb-017.json": "aa387e5b4d3725aa41ce8a499041f6f141b5dbb0fd49b578fc64aa5926adbe55"
+  },
+  "hashes_match_after": true,
+  "runtime": {
+    "python": "3.14.6",
+    "openai": null
+  },
+  "code_revision": {
+    "commit": "f85498f7f2f455b032e778e55c3fabfea19a0fe0",
+    "dirty": false
+  },
+  "code_hashes": {
+    "baseline.py": "9804a885950ba880d6a80aa98abbafeb95c70ff39da17f447897f1e0dc4e9f9a",
+    "provider.py": "57bc678f0e863138de26ef29d8b2be0ddc2e161e77e11769c020ec498cfb1067",
+    "brew.py": "d255b953ee91413ca618f9e96105c24924a44da36294a5b683ed926ca2e46f61",
+    "routing.py": "62233a4e5dad0324afde2e5ac85625a937a1ff5d697edc388741c4724f6bd593",
+    "retrieval.py": "ae790c560119f64a27e5a9cca30683d6f8ced6c8ad87be1cffbc338727ef60d2",
+    "catalog.py": "512a52739c8b9d0615b19b2a27819837e0b1469e7e6e68c714b88ca7c4182ecd",
+    "evaluate.py": "c2d1d945c45a3d4c3e76e8df97aa50c581ce5fe5d4bf7fffefb57597d0ba2d59"
+  },
+  "prompt_sha256": "168dc297a9c304738555c2ba6c522fbc5a3ccaa9e642fedc11b32e0073443da7",
+  "arm_order": {
+    "1": [
+      "baseline",
+      "optimized"
+    ],
+    "2": [
+      "optimized",
+      "baseline"
+    ],
+    "3": [
+      "baseline",
+      "optimized"
+    ],
+    "4": [
+      "optimized",
+      "baseline"
+    ],
+    "5": [
+      "baseline",
+      "optimized"
+    ],
+    "6": [
+      "optimized",
+      "baseline"
+    ],
+    "7": [
+      "baseline",
+      "optimized"
+    ],
+    "8": [
+      "optimized",
+      "baseline"
+    ],
+    "9": [
+      "baseline",
+      "optimized"
+    ],
+    "10": [
+      "optimized",
+      "baseline"
+    ],
+    "11": [
+      "baseline",
+      "optimized"
+    ],
+    "12": [
+      "optimized",
+      "baseline"
+    ],
+    "13": [
+      "baseline",
+      "optimized"
+    ],
+    "14": [
+      "optimized",
+      "baseline"
+    ],
+    "15": [
+      "baseline",
+      "optimized"
+    ]
+  },
+  "records_file": "records.jsonl",
+  "attempts_file": "attempts.jsonl",
+  "pairs_file": "pairs.jsonl",
+  "grades_file": "grades.csv",
+  "passes": [
+    {
+      "started_utc": "2026-12-14T14:02:41+00:00",
+      "finished_utc": "2026-12-14T14:03:10+00:00",
+      "warm_up": true,
+      "questions": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "planned_calls": 30,
+      "worst_case_inr": "4.6454",
+      "aborted": {
+        "question_id": 2,
+        "arm": "baseline",
+        "error": "HTTPError"
+      },
+      "hashes_match_after": true
+    },
+    {
+      "started_utc": "2026-12-14T14:05:54+00:00",
+      "finished_utc": "2026-12-14T14:06:32+00:00",
+      "warm_up": true,
+      "questions": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "planned_calls": 28,
+      "worst_case_inr": "4.3357",
+      "aborted": {
+        "question_id": 2,
+        "arm": "baseline",
+        "error": "TimeoutError"
+      },
+      "hashes_match_after": true
+    },
+    {
+      "started_utc": "2026-12-14T14:09:17+00:00",
+      "finished_utc": "2026-12-14T14:09:48+00:00",
+      "warm_up": true,
+      "questions": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "planned_calls": 28,
+      "worst_case_inr": "4.3357",
+      "aborted": {
+        "question_id": 2,
+        "arm": "baseline",
+        "error": "TimeoutError"
+      },
+      "hashes_match_after": true
+    },
+    {
+      "started_utc": "2026-12-14T14:14:36+00:00",
+      "finished_utc": "2026-12-14T14:14:50+00:00",
+      "warm_up": true,
+      "questions": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "planned_calls": 28,
+      "worst_case_inr": "4.3357",
+      "aborted": {
+        "question_id": 2,
+        "arm": "baseline",
+        "error": "HTTPError"
+      },
+      "hashes_match_after": true
+    },
+    {
+      "started_utc": "2026-12-14T14:23:25+00:00",
+      "finished_utc": "2026-12-14T14:24:03+00:00",
+      "warm_up": true,
+      "questions": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "planned_calls": 28,
+      "worst_case_inr": "4.3357",
+      "aborted": {
+        "question_id": 12,
+        "arm": "baseline",
+        "error": "HTTPError"
+      },
+      "hashes_match_after": true
+    },
+    {
+      "started_utc": "2026-12-14T14:25:32+00:00",
+      "finished_utc": "2026-12-14T14:25:54+00:00",
+      "warm_up": true,
+      "questions": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "planned_calls": 8,
+      "worst_case_inr": "1.2388",
+      "aborted": null,
+      "hashes_match_after": true
+    }
+  ]
+}
