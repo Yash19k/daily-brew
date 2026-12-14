@@ -229,10 +229,19 @@ class PairedRunTest(EvalTest):
         self.assertEqual([manifest['settings'][k] for k in ('store', 'max_output_tokens', 'retries', 'warm_up')],
                          [False, 220, 0, True])
         self.assertTrue({'runtime', 'code_revision', 'started_utc', 'finished_utc'} <= set(manifest))
-        self.assertEqual((manifest['attempts_file'], len(manifest['passes'])), ('attempts.jsonl', 1))
+        self.assertEqual((manifest['attempts_file'], manifest['pairs_file'], len(manifest['passes'])),
+                         ('attempts.jsonl', 'pairs.jsonl', 1))
         # Attempts: one line per arm call, with its provider records.
         self.assertEqual([(a['arm'], a['question_id']) for a in attempts], ALL_ARMS)
-        self.assertTrue(all(a['accepted'] and a['error'] is None and not a['incomplete'] for a in attempts))
+        self.assertTrue(all(a['succeeded'] and a['error'] is None and not a['incomplete'] for a in attempts))
+        self.assertTrue(all('accepted' not in a for a in attempts))  # acceptance belongs to pairs, not requests
+        # Pairs: one line per question, naming both attempts, all accepted.
+        pairs = evaluate.read_jsonl(folder / 'pairs.jsonl')
+        self.assertEqual([(p['question_id'], p['accepted'], p['error']) for p in pairs],
+                         [(q, True, None) for q in range(1, 16)])
+        self.assertEqual([p['attempt_ids'] for p in pairs],
+                         [[a['attempt_id'] for a in attempts if a['question_id'] == q] for q in range(1, 16)])
+        self.assertEqual({a['pair_id'] for a in attempts}, {p['pair_id'] for p in pairs})
         self.assertEqual(sum(len(a['calls']) for a in attempts), 25)
         self.assertNotIn(tp.FAKE_KEY, ''.join(p.read_text(encoding='utf-8') for p in folder.iterdir()))
         # grades.csv stays blank; tools.report accepts the rows once SYNTHETIC grades fill a COPY.
@@ -252,7 +261,9 @@ class PairedRunTest(EvalTest):
             tokens = [sum(r[k] for r in chosen) for k in ('input_tokens', 'cached_input_tokens', 'output_tokens')]
             inr = sum(usd(r, manifest) for r in chosen) * 80
             self.assertIn(f'| {name} | {ids} | {arm} | ' + ' | '.join(map(str, tokens)) + f' | {inr:.6f} |', text)
-        for expected in ('Status: **complete**', 'Accepted pairs: 15/15', 'Failed attempts: 0',
+        for expected in ('Status: **complete**', 'Accepted pairs (both arms succeeded; the only scored rows): 15/15',
+                         'Pairs started but not accepted: 0', 'Arm requests: 30, succeeded 30, failed 0',
+                         'Succeeded but not scored, because the other arm failed or the pair was interrupted: none',
                          'truncated) model answers, kept as observations: none',
                          'Provider calls: baseline 15, optimized 10',
                          'Calls avoided by local routes: 5, question IDs [5, 6, 7, 8, 11]',
@@ -345,8 +356,17 @@ class DuplicateGuardTest(EvalTest):
         first, _ = self.run_eval('--live')
         manifest, rows, attempts = load(first)
         self.assertEqual((manifest['status'], evaluate.accepted_pairs(rows)), ('incomplete', {1, 2}))
-        self.assertEqual([(a['arm'], a['question_id'], a['accepted']) for a in attempts[-2:]],
+        self.assertEqual([(a['arm'], a['question_id'], a['succeeded']) for a in attempts[-2:]],
                          [('baseline', 3, True), ('optimized', 3, False)])
+        # The baseline request succeeded, but its pair was not accepted, and the ledgers must say so.
+        pairs = evaluate.read_jsonl(first / 'pairs.jsonl')
+        self.assertEqual([(p['pair_id'], p['accepted'], p['error']) for p in pairs],
+                         [('q01-pass1', True, None), ('q02-pass1', True, None),
+                          ('q03-pass1', False, 'optimized: APITimeoutError')])
+        self.assertNotIn('q03-baseline-5', {r['attempt_id'] for r in rows})
+        summary = (first / 'summary.md').read_text(encoding='utf-8')
+        self.assertIn('Succeeded but not scored, because the other arm failed or the pair was interrupted: q03-baseline-5', summary)
+        self.assertIn('Pairs started but not accepted: 1: q03-pass1 (optimized: APITimeoutError)', summary)
         ledger = (first / 'attempts.jsonl').read_text(encoding='utf-8')
         self.install_sdk()  # a healthy fake SDK
         with self.assertRaises(SystemExit):
@@ -359,6 +379,11 @@ class DuplicateGuardTest(EvalTest):
         self.assertEqual((len(rows), len(manifest['passes'])), (30, 2))
         self.assertEqual(len({(r['arm'], r['question_id']) for r in rows}), 30)
         self.assertTrue((first / 'attempts.jsonl').read_text(encoding='utf-8').startswith(ledger))  # nothing deleted
+        pairs = evaluate.read_jsonl(first / 'pairs.jsonl')
+        self.assertEqual([p['pair_id'] for p in pairs if p['question_id'] == 3], ['q03-pass1', 'q03-pass2'])
+        self.assertEqual([p['accepted'] for p in pairs], [True, True, False] + [True] * 13)
+        self.assertIn('Succeeded but not scored, because the other arm failed or the pair was interrupted: q03-baseline-5',
+                      (first / 'summary.md').read_text(encoding='utf-8'))
         self.assertEqual(len(attempts), 6 + 26)
         self.assertEqual(len({a['attempt_id'] for a in attempts}), 32)
         self.assertEqual({r['attempt_id'] for r in rows if r['question_id'] == 3}, {'q03-baseline-7', 'q03-optimized-8'})
@@ -410,6 +435,22 @@ class FailureTest(EvalTest):
         self.assertEqual((manifest['status'], evaluate.accepted_pairs(rows)), ('incomplete', {1}))
         self.assertEqual(manifest['passes'][0]['aborted']['error'], 'KeyboardInterrupt')
         self.assertTrue((folder / 'summary.md').is_file())
+        self.assertIn('interrupted before being closed (no pairs.jsonl line): none',
+                      (folder / 'summary.md').read_text(encoding='utf-8'))
+
+    def test_a_pair_killed_before_its_pairs_line_is_reported_as_interrupted(self):
+        """A hard kill leaves requests in attempts.jsonl with no pairs.jsonl line; the summary must say so."""
+        self.install_sdk()
+
+        def interrupt(qid):
+            if qid == 2:
+                raise KeyboardInterrupt
+        folder, _ = self.run_eval('--live', arms=self.fake_arms(interrupt))
+        manifest, rows, attempts = load(folder)
+        pairs = evaluate.read_jsonl(folder / 'pairs.jsonl')
+        killed = pairs[-1]['pair_id']
+        text = evaluate.summary(manifest, rows, attempts, pairs[:-1])  # as if the kill came before the line
+        self.assertIn(f'interrupted before being closed (no pairs.jsonl line): {killed}', text)
 
     def test_timeout_aborts_and_is_recorded_without_its_message(self):
         sdk = self.install_sdk(fail_at=6, error=tp.APITimeoutError('SYNTHETIC fake timeout'))
@@ -420,12 +461,12 @@ class FailureTest(EvalTest):
         self.assertEqual((len(sdk.requests), len(attempts), len(rows)), (6, 6, 4))  # stopped at once; no half pair kept
         self.assertEqual(evaluate.accepted_pairs(rows), {1, 2})
         failed = attempts[-1]
-        self.assertEqual([failed[k] for k in ('accepted', 'error', 'answer')], [False, 'APITimeoutError', None])
+        self.assertEqual([failed[k] for k in ('succeeded', 'error', 'answer')], [False, 'APITimeoutError', None])
         self.assertEqual([c['error'] for c in failed['calls']], ['APITimeoutError'])
         for path in folder.iterdir():
             self.assertNotIn('SYNTHETIC fake timeout', path.read_text(encoding='utf-8'))
         summary = (folder / 'summary.md').read_text(encoding='utf-8')
-        self.assertIn('Failed attempts: 1: q03-optimized-6 APITimeoutError', summary)
+        self.assertIn('Arm requests: 6, succeeded 5, failed 1: q03-optimized-6 APITimeoutError', summary)
 
     def test_provider_error_keeps_billed_usage(self):
         failed = tp.fake_response(tp.fake_usage(input_tokens=1500, output_tokens=7), text='', status='failed')
@@ -433,7 +474,7 @@ class FailureTest(EvalTest):
         folder, _ = self.run_eval('--live')
         manifest, rows, attempts = load(folder)
         self.assertEqual((manifest['status'], rows, len(attempts)), ('incomplete', [], 1))
-        self.assertEqual([attempts[0][k] for k in ('accepted', 'error')], [False, 'ProviderError'])
+        self.assertEqual([attempts[0][k] for k in ('succeeded', 'error')], [False, 'ProviderError'])
         self.assertEqual([attempts[0]['calls'][0][k] for k in ('status', 'input_tokens', 'output_tokens', 'error')],
                          ['failed', 1500, 7, 'ProviderError'])
         self.assertNotIn('no usable answer', (folder / 'attempts.jsonl').read_text(encoding='utf-8'))
@@ -446,7 +487,7 @@ class FailureTest(EvalTest):
                 folder, _ = self.run_eval('--live')
                 manifest, rows, attempts = load(folder)
                 self.assertEqual((manifest['status'], rows, len(attempts)), ('incomplete', [], 1))
-                self.assertEqual([attempts[0][k] for k in ('accepted', 'error', 'answer')], [False, 'MissingUsage', ANSWER])
+                self.assertEqual([attempts[0][k] for k in ('succeeded', 'error', 'answer')], [False, 'MissingUsage', ANSWER])
 
     def test_a_changed_model_id_is_not_accepted(self):
         other = tp.fake_response(tp.fake_usage(), text=ANSWER)
@@ -461,9 +502,10 @@ class FailureTest(EvalTest):
         folder, _ = self.run_eval('--live')
         manifest, rows, attempts = load(folder)
         self.assertEqual(manifest['status'], 'complete')
-        self.assertEqual([attempts[0][k] for k in ('accepted', 'incomplete')], [True, True])
+        self.assertEqual([attempts[0][k] for k in ('succeeded', 'incomplete')], [True, True])
         self.assertEqual(sum(a['incomplete'] for a in attempts), 1)
-        self.assertIn('kept as observations: q01-baseline-1 (accepted)', (folder / 'summary.md').read_text(encoding='utf-8'))
+        self.assertIn('kept as observations: q01-baseline-1 (in an accepted pair)',
+                      (folder / 'summary.md').read_text(encoding='utf-8'))
 
     def test_inputs_changing_mid_run_make_it_incomplete_for_good(self):
         self.install_sdk()

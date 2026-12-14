@@ -75,6 +75,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-041](#adr-041--an-unsupported-freezing-question-gets-the-i-dont-know-reply) | An unsupported freezing question gets the "I don't know" reply | Phase 2 closeout | Accepted |
 | [ADR-042](#adr-042--redact-disguised-emails-and-spaced-identifiers-and-never-send-what-cannot-be-removed) | Redact disguised emails and spaced identifiers, and never send what cannot be removed | Phase 2 closeout | Accepted |
 | [ADR-043](#adr-043--prefer-small-general-rules-to-a-growing-vocabulary-table) | Prefer small general rules to a growing vocabulary table | Phase 2 closeout | Accepted |
+| [ADR-044](#adr-044--separate-successful-requests-from-accepted-pairs-in-the-evaluator-ledgers) | Separate successful requests from accepted pairs in the evaluator ledgers | Phase 2 closeout | Accepted |
 
 ## Most important decisions
 
@@ -102,7 +103,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042.
-- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033.
+- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044.
 - **Frontend and UI/UX:** ADR-008.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037.
@@ -1695,3 +1696,51 @@ A rule is more code to explain than a synonym, but each has a name, a test and a
 ### Possible interviewer follow-up
 **Q: When would you add a synonym after all?**
 Suggested answer: when a word is a genuine general equivalent, such as Hinglish *din* for *days*, and it is checked on a held-out set rather than on the question that prompted it.
+
+## ADR-044 — Separate successful requests from accepted pairs in the evaluator ledgers
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** Evaluation and cost optimization
+- **Status:** Accepted (extends ADR-029)
+- **Decision maker:** Joint (the owner required the fix; the AI designed the ledgers)
+- **Related files:** [evaluate.py](evaluate.py), [tools/publish_run.py](tools/publish_run.py), [test_evaluate.py](test_evaluate.py), [docs/MEASUREMENT.md](docs/MEASUREMENT.md), [README.md](README.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-044" -- DECISIONS.md`)
+
+### Problem
+Each line in `attempts.jsonl` said `accepted: true` when that one arm request worked. If the baseline request for a question succeeded and the optimized request then failed, the baseline line still said `accepted`. But no accepted pair existed, and the row was not scored.
+
+### Options considered
+1. Rewrite the earlier line once the pair finishes. Rejected: the ledger is append-only, so a crash keeps every billed request.
+2. Buffer both lines and write them together. Rejected for the same reason.
+3. Rename the per-request field, and add a separate ledger of pair outcomes.
+
+### Final decision
+Owner message, 2026-12-14: "Fix the attempts ledger so individually successful requests are distinguishable from completed, accepted evaluation pairs." The AI implemented option 3. There are now three ledgers, each with one meaning:
+- **`attempts.jsonl`** holds every arm request, written at once. It has `succeeded` (the request gave a usable, metered answer) and `pair_id`. It no longer has an `accepted` field.
+- **`pairs.jsonl`** (new) gets one line per pair, written when the pair ends, accepted or not. It has `pair_id` (`q03-pass1`), the two `attempt_ids`, `accepted`, and an `error` such as `optimized: APITimeoutError`.
+- **`records.jsonl`** is unchanged: only the rows of accepted pairs, which are the only scored rows.
+
+`summary.md` now lists accepted pairs, pairs not accepted, pairs interrupted before being closed (requests in `attempts.jsonl` with no `pairs.jsonl` line, as after a hard kill), arm requests succeeded and failed, and requests that "succeeded but not scored". The interrupted line was added after the independent correctness review pointed out that a crash mid-pair would otherwise leave a billed request unexplained. The manifest gains `pairs_file`. `tools/publish_run.py` requires `pairs.jsonl` in a paired run.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): billing counts requests, and scoring counts pairs. Keeping the two in separate files stops one being read as the other.
+
+### Trade-offs
+One more file to publish and read. A run started before this change would lack `pairs.jsonl`, but none exists: no live run has been made.
+
+### Evidence
+`test_evaluate.py`: the resume test fails Q3's optimized arm and checks four things:
+- `pairs.jsonl` has `q03-pass1` not accepted;
+- `q03-baseline-5` is absent from records;
+- the summary lists it as "Succeeded but not scored";
+- after the resume, `q03-pass2` is accepted.
+
+`FailureTest.test_a_pair_killed_before_its_pairs_line_is_reported_as_interrupted` covers the interrupted case.
+
+### Interview explanation
+"A request can succeed while its pair fails, for example if the baseline answered and the optimized arm timed out. That request is billed but not scored. The ledgers now say so explicitly: requests in one file, pair outcomes in another, scored rows in a third."
+
+### Possible interviewer follow-up
+**Q: Why not delete the half pair?**
+Suggested answer: it was billed. Keeping every attempt is how the cost is reconciled with the provider's usage page.

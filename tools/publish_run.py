@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from tools.report import report
 
 EVIDENCE = ROOT / 'evidence'
-PAIRED = ('manifest.json', 'records.jsonl', 'attempts.jsonl', 'grades.csv', 'summary.md')
+PAIRED = ('manifest.json', 'records.jsonl', 'attempts.jsonl', 'pairs.jsonl', 'grades.csv', 'summary.md')
 STARTER = ('results_baseline.json', 'results_baseline_calls.txt', 'inputs.json')
 STARTER_REQUIRED = ('results_baseline.json', 'inputs.json')  # archive_starter warns, not fails, without the trace
 PATTERNS = (

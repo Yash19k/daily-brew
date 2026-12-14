@@ -233,9 +233,10 @@ def create_run(root, results, values, worst, now=None):
         runtime=dict(python=platform.python_version(), openai=sdk_version()), code_revision=revision(root),
         code_hashes=code_digests(root), prompt_sha256=prompt_digest(),
         arm_order={str(q): list(arm_order(q)) for q in range(1, count + 1)},
-        records_file='records.jsonl', attempts_file='attempts.jsonl', grades_file='grades.csv', passes=[])
+        records_file='records.jsonl', attempts_file='attempts.jsonl', pairs_file='pairs.jsonl', grades_file='grades.csv',
+        passes=[])
     write_json(run_dir / 'manifest.json', manifest)
-    for name in ('records.jsonl', 'attempts.jsonl'):
+    for name in ('records.jsonl', 'attempts.jsonl', 'pairs.jsonl'):
         (run_dir / name).touch(exist_ok=False)
     shutil.copyfile(root / 'eval' / 'grades.csv', run_dir / 'grades.csv')
     return run_dir, manifest
@@ -275,8 +276,12 @@ def review(arm, result, calls, ids):
     return dict(usage, route=route, retrieved_ids=retrieved, starter_latency_s=starter, provider_calls=len(calls)), None
 
 
-def attempt(manifest, answer, arm, question_id, question, attempt_id, ids):
-    """Time one arm call with a cleared recorder. Return (accepted record or None, attempts-ledger line)."""
+def attempt(manifest, answer, arm, question_id, question, attempt_id, ids, pair_id=None):
+    """Time one arm call with a cleared recorder. Return (record or None, attempts-ledger line).
+
+    'succeeded' in the line means this one arm request gave a usable, metered answer. It does not mean the
+    answer is scored: only a pair whose two arms both succeed is accepted (pairs.jsonl, records.jsonl).
+    """
     provider.CALLS.clear()  # a local answer must never inherit the previous call's usage
     start = time.perf_counter()
     try:
@@ -291,8 +296,8 @@ def attempt(manifest, answer, arm, question_id, question, attempt_id, ids):
     if fields and fields['model_id'] and manifest['model_id'] not in (None, fields['model_id']):
         fields, error = None, 'ModelIdMismatch'
     got = result if isinstance(result, dict) else {}
-    line = dict(run_id=manifest['run_id'], attempt_id=attempt_id, question_id=question_id, arm=arm,
-                accepted=fields is not None, error=error, elapsed_s=elapsed,
+    line = dict(run_id=manifest['run_id'], attempt_id=attempt_id, pair_id=pair_id, question_id=question_id, arm=arm,
+                succeeded=fields is not None, error=error, elapsed_s=elapsed,
                 incomplete=any(c.get('status') == 'incomplete' for c in calls),
                 route='baseline' if arm == 'baseline' else got.get('route'), answer=got.get('answer'), calls=calls)
     if fields is None:
@@ -304,30 +309,51 @@ def attempt(manifest, answer, arm, question_id, question, attempt_id, ids):
 
 
 def run_questions(run_dir, manifest, arms, questions, todo, ids):
-    """Both arms per question, serially. Return None, or the first failed attempt as {question_id, arm, error}."""
+    """Both arms per question, serially. Return None, or the first failed attempt as {question_id, arm, error}.
+
+    Three ledgers: attempts.jsonl has every arm request ('succeeded' or not), pairs.jsonl has every pair
+    started with whether it was accepted, and records.jsonl has only the rows of accepted pairs.
+    """
     sequence = len(read_jsonl(run_dir / 'attempts.jsonl'))
+    pass_number = len(manifest['passes'])
     for qid in todo:
-        pair = []
+        pair, lines, failed = [], [], None
+        pair_id = f'q{qid:02d}-pass{pass_number}'
         for arm in arm_order(qid):
             sequence += 1
-            row, line = attempt(manifest, arms[arm], arm, qid, questions[qid - 1], f'q{qid:02d}-{arm}-{sequence}', ids)
-            append_jsonl(run_dir / 'attempts.jsonl', line)  # written at once, accepted or not
+            row, line = attempt(manifest, arms[arm], arm, qid, questions[qid - 1], f'q{qid:02d}-{arm}-{sequence}', ids,
+                                pair_id)
+            append_jsonl(run_dir / 'attempts.jsonl', line)  # written at once, succeeded or not
+            lines.append(line)
             if row is None:
-                return dict(question_id=qid, arm=arm, error=line['error'])
+                failed = dict(question_id=qid, arm=arm, error=line['error'])
+                break
             pair.append(row)
+        append_jsonl(run_dir / 'pairs.jsonl', dict(
+            run_id=manifest['run_id'], pair_id=pair_id, question_id=qid, attempt_ids=[x['attempt_id'] for x in lines],
+            accepted=failed is None, error=None if failed is None else f"{failed['arm']}: {failed['error']}"))
+        if failed:
+            return failed
         for row in pair:  # records.jsonl only ever holds whole accepted pairs
             append_jsonl(run_dir / 'records.jsonl', row)
     return None
 
 
-def summary(manifest, rows, attempts):
+def summary(manifest, rows, attempts, pair_lines=()):
     """Descriptive summary.md: status, failures, routes, calls and the token split. No averages, no quality claim."""
     by = {(r['arm'], r['question_id']): r for r in rows}
     pairs = sorted(accepted_pairs(rows))
     local = [q for q in pairs if by['optimized', q]['provider_calls'] == 0]
     model = [q for q in pairs if by['optimized', q]['provider_calls'] == 1]
-    failed = [f"{a['attempt_id']} {a['error']}" for a in attempts if not a['accepted']]
-    truncated = [f"{a['attempt_id']} ({'accepted' if a['accepted'] else 'rejected'})"
+    failed = [f"{a['attempt_id']} {a['error']}" for a in attempts if not a['succeeded']]
+    scored = {r['attempt_id'] for r in rows}
+    # A request can succeed inside a pair that was not accepted: billed, kept, never scored.
+    unscored = [a['attempt_id'] for a in attempts if a['succeeded'] and a['attempt_id'] not in scored]
+    rejected = [f"{p['pair_id']} ({p['error']})" for p in pair_lines if not p['accepted']]
+    # A pair with requests but no pairs.jsonl line was interrupted (a crash or stop) before it was closed.
+    closed = {p['pair_id'] for p in pair_lines}
+    interrupted = sorted({a['pair_id'] for a in attempts if a.get('pair_id') and a['pair_id'] not in closed})
+    truncated = [f"{a['attempt_id']} ({'in an accepted pair' if a['attempt_id'] in scored else 'not scored'})"
                  for a in attempts if a['incomplete']]
     routes = Counter(by['optimized', q]['route'] for q in pairs)
     calls = {arm: sum(by[arm, q]['provider_calls'] for q in pairs) for arm in ARMS}
@@ -349,8 +375,12 @@ def summary(manifest, rows, attempts):
         f"output {m['output_rate']} ({m['price_source']}, {m['price_date']}). "
         f"FX {m['inr_per_usd']} INR per USD ({m['fx_source']}, {m['fx_date']}).",
         '', '## Attempts', '',
-        f"- Accepted pairs: {len(pairs)}/{len(m['arm_order'])}",
-        f"- Failed attempts: {len(failed)}" + (': ' + '; '.join(failed) if failed else ''),
+        f"- Accepted pairs (both arms succeeded; the only scored rows): {len(pairs)}/{len(m['arm_order'])}",
+        f"- Pairs started but not accepted: {len(rejected)}" + (': ' + '; '.join(rejected) if rejected else ''),
+        '- Pairs interrupted before being closed (no pairs.jsonl line): ' + ('; '.join(interrupted) or 'none'),
+        f"- Arm requests: {len(attempts)}, succeeded {len(attempts) - len(failed)}, failed {len(failed)}"
+        + (': ' + '; '.join(failed) if failed else ''),
+        '- Succeeded but not scored, because the other arm failed or the pair was interrupted: ' + ('; '.join(unscored) or 'none'),
         '- Incomplete (truncated) model answers, kept as observations: ' + ('; '.join(truncated) or 'none'),
         f'- Provider requests attempted, failures included (reconcile with billing): {requests}',
         '', '## Routes and calls (accepted pairs)', '',
@@ -383,7 +413,7 @@ def finish(run_dir, manifest, root, info):
     manifest.update(status='complete' if complete else 'incomplete', finished_utc=info['finished_utc'],
                     hashes_match_after=matched)
     write_json(run_dir / 'manifest.json', manifest)
-    text = summary(manifest, rows, read_jsonl(run_dir / 'attempts.jsonl'))
+    text = summary(manifest, rows, read_jsonl(run_dir / 'attempts.jsonl'), read_jsonl(run_dir / 'pairs.jsonl'))
     (run_dir / 'summary.md').write_text(text, encoding='utf-8')
 
 
