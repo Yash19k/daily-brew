@@ -50,23 +50,37 @@ def ends_label(end):
 
 
 def offer_view(offer, slug, now):
-    """Banner data for an eligible campaign that has not ended; 'active' says if it shows now.
+    """Banner data for an enabled campaign that has not ended, or None.
 
-    The banner is rendered (hidden) before its start so the client timer can reveal it.
+    'active' is the server's verdict for this page's product. The banner is rendered (hidden)
+    before its start so the client timer can reveal it; 'eligible' lets the page hide it when
+    the visitor switches to a flavour the campaign does not cover.
     """
-    if not offer or not offer['enabled'] or slug not in offer['eligible_slugs']:
+    if not offer or not offer['enabled']:
         return None
     start, end = catalog.offer_window(offer)
     if now >= end:
         return None
     ms = lambda moment: int(moment.timestamp() * 1000)
-    return dict(code=offer['code'], percent=offer['discount_percent'],
+    return dict(code=offer['code'], percent=offer['discount_percent'], eligible=offer['eligible_slugs'],
                 active=catalog.active(offer, slug, now), ends=ends_label(end),
                 start_ms=ms(start), end_ms=ms(end), now_ms=ms(now))
 
 
+def page_product(p):
+    """The validated product JSON in the shape the storefront script renders."""
+    return dict(id=p['slug'], flavour=p['flavour'], name=p['name'], description=p['description'],
+                price=p['price_inr'], mrp=p['mrp_inr'], savings=p['mrp_inr'] - p['price_inr'],
+                perBottle=pricing(p)['unit'].lstrip('₹'), packSize=p['pack_count'], volumeMl=p['unit_ml'],
+                notes=p['tasting_notes'], benefits=p['benefits'], ingredients=p['ingredients'],
+                ingredientNotes=p['ingredient_notes'], steps=p['serving_steps'], faqs=p['faqs'],
+                reviews=[dict(quote=r['text'], name=r['name'], city=r['city']) for r in p['reviews']],
+                reviewsLabel=p['reviews_label'])
+
+
 def create_app(root=ROOT, offer_path=None, clock=None):
     app = Flask(__name__, root_path=str(ROOT))
+    app.config['TEMPLATES_AUTO_RELOAD'] = True  # template edits show without a restart
     offer_path = Path(offer_path or os.environ.get('DAILY_BREW_OFFER') or root / 'config/offer.json')
     fixture = None if clock else os.environ.get('DAILY_BREW_NOW')
     if fixture:  # labelled demo clock that keeps ticking from the given instant
@@ -84,10 +98,11 @@ def create_app(root=ROOT, offer_path=None, clock=None):
         if slug not in products:
             abort(404)
         p = products[slug]
-        return render_template(
-            'product.html', p=p, price=pricing(p), products=products.values(),
-            offer=offer_view(load_offer(offer_path), slug, now_fn()),
-            fixture=fixture)
+        offer = offer_view(load_offer(offer_path), slug, now_fn())
+        data = dict(slug=slug, offer=offer, products=[page_product(x) for x in products.values()],
+                    titles={x['slug']: f"{x['name']} | Daily Brew" for x in products.values()})
+        return render_template('product.html', p=p, price=pricing(p), products=products.values(),
+                               offer=offer, data=data, fixture=fixture)
 
     @app.errorhandler(404)
     def not_found(_):

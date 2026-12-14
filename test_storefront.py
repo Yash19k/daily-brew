@@ -25,10 +25,20 @@ def page(slug='classic', now=LIVE, offer_path=None, root=ROOT):
     return response.status_code, response.get_data(as_text=True)
 
 
+def payload(html):
+    """The data the page script renders from (the template's #brew-data JSON)."""
+    match = re.search(r'<script type="application/json" id="brew-data">(.*?)</script>', html, re.S)
+    return json.loads(match.group(1))
+
+
+def item(html, slug):
+    return next(x for x in payload(html)['products'] if x['id'] == slug)
+
+
 def banner(html):
     """'shown', 'hidden' (rendered for the client timer) or None (not rendered)."""
-    match = re.search(r'<aside class="offer"[^>]*>', html)
-    return None if not match else ('hidden' if ' hidden' in match.group(0) else 'shown')
+    offer = payload(html)['offer']
+    return None if offer is None else ('shown' if offer['active'] else 'hidden')
 
 
 @unittest.skipIf(storefront is None, 'Flask not installed')
@@ -44,35 +54,39 @@ class Routes(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertIn(f'<title>{p["name"]} | Daily Brew</title>', html)
             self.assertIn(f'data-flavour="{slug}"', html)
-            self.assertIn(f'src="{p["image"]["src"]}" alt="{p["image"]["alt"]}"', html)
-            self.assertTrue((ROOT / p['image']['src'].lstrip('/')).is_file())
+            self.assertIn('/static/dist/app.js', html)
+            data = payload(html)
+            self.assertEqual(data['slug'], slug)
+            self.assertEqual([x['id'] for x in data['products']], ['classic', 'hazelnut'])
+            self.assertEqual(item(html, slug), storefront.page_product(p))
+
+    def test_built_assets_exist(self):
+        for name in ('app.js', 'app.css', 'sun.svg'):
+            self.assertTrue((ROOT / 'static/dist' / name).is_file(), f'run npm run build in frontend/ ({name})')
 
 
 @unittest.skipIf(storefront is None, 'Flask not installed')
 class Content(unittest.TestCase):
     def test_prices_unit_prices_and_savings(self):
-        expected = {'classic': ('₹540', '₹600', '₹90 per bottle', 'You save ₹60 (10%)'),
-                    'hazelnut': ('₹594', '₹660', '₹99 per bottle', 'You save ₹66 (10%)')}
-        for slug, values in expected.items():
+        expected = {'classic': (540, 600, 60, '90', '₹540', '₹600', '₹90', '₹60'),
+                    'hazelnut': (594, 660, 66, '99', '₹594', '₹660', '₹99', '₹66')}
+        for slug, (price, mrp, saving, unit, *shown) in expected.items():
             html = page(slug)[1]
-            for value in values:
-                self.assertIn(value, html, f'{slug}: {value}')
-            self.assertIn(f'<s><span class="vh">was </span>{values[1]}</s>', html)
+            x = item(html, slug)
+            self.assertEqual((x['price'], x['mrp'], x['savings'], x['perBottle']), (price, mrp, saving, unit))
+            for value in shown:  # the no-script fallback shows the same numbers
+                self.assertIn(value, html.split('<noscript>')[1])
 
     def test_required_sections(self):
         for slug, p in catalog.products().items():
-            html = page(slug)[1]
-            self.assertEqual(len(re.findall(r'<details>', html)), 4)
-            for faq in p['faqs']:
-                self.assertIn(f'<summary>{faq["question"]}</summary>', html)
-            for item in p['benefits'] + p['ingredients'] + p['serving_steps']:
-                self.assertIn(f'<li>{item}</li>', html)
-            self.assertIn('id="serve"', html)
-            self.assertIn('href="#serve"', html)
-            self.assertIn(p['reviews_label'], html)
-            for review in p['reviews']:
-                self.assertIn(review['text'], html)
-                self.assertIn(f'Rated {review["rating"]} out of 5', html)
+            x = item(page(slug)[1], slug)
+            self.assertEqual(len(x['benefits']), 3)
+            self.assertEqual(len(x['faqs']), 4)
+            self.assertEqual(x['ingredients'], p['ingredients'])
+            self.assertEqual(len(x['ingredientNotes']), len(p['ingredients']))
+            self.assertEqual(len(x['steps']), len(p['serving_steps']))
+            self.assertTrue(x['reviews'] and all(r['quote'] and r['name'] and r['city'] for r in x['reviews']))
+            self.assertEqual(x['reviewsLabel'], p['reviews_label'])
 
     def test_product_text_is_escaped(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -83,7 +97,8 @@ class Content(unittest.TestCase):
             path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
             html = page(root=root)[1]
         self.assertNotIn('<script>alert(1)</script>', html)
-        self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', html)
+        self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', html)  # meta description and fallback
+        self.assertEqual(item(html, 'classic')['description'], '<script>alert(1)</script>')  # JSON-escaped, decoded intact
 
 
 @unittest.skipIf(storefront is None, 'Flask not installed')
@@ -103,14 +118,14 @@ class Offer(unittest.TestCase):
         html = page()[1]
         start = int(datetime.fromisoformat('2026-12-01T00:00:00+05:30').timestamp() * 1000)
         end = int(datetime.fromisoformat('2027-01-01T00:00:00+05:30').timestamp() * 1000)
-        self.assertIn(f'data-start="{start}" data-end="{end}"', html)
-        self.assertIn('Ends 31 Dec 2026, 11:59 pm IST', html)
+        offer = payload(html)['offer']
+        self.assertEqual((offer['start_ms'], offer['end_ms'], offer['code'], offer['percent']), (start, end, 'BREW15', 15))
+        self.assertEqual(offer['ends'], '31 Dec 2026, 11:59 pm IST')
 
     def test_bad_configs_hide_the_offer_but_keep_the_product(self):
         good = json.loads((ROOT / 'config/offer.json').read_text(encoding='utf-8'))
         variants = {
             'disabled': {**good, 'enabled': False},
-            'ineligible': {**good, 'eligible_slugs': ['hazelnut']},
             'missing dates': {k: v for k, v in good.items() if k != 'ends_at'},
             'invalid order': {**good, 'starts_at': good['ends_at'], 'ends_at': good['starts_at']},
             'malformed': '{not json',
@@ -128,6 +143,16 @@ class Offer(unittest.TestCase):
                     self.assertIsNone(banner(html))
                     self.assertIn('₹540', html)
 
+    def test_ineligible_product_gets_a_hidden_banner_it_cannot_show(self):
+        good = json.loads((ROOT / 'config/offer.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'offer.json'
+            path.write_text(json.dumps({**good, 'eligible_slugs': ['hazelnut']}), encoding='utf-8')
+            classic, hazelnut = (payload(page(slug, offer_path=path)[1])['offer'] for slug in ('classic', 'hazelnut'))
+        self.assertFalse(classic['active'])
+        self.assertTrue(hazelnut['active'])
+        self.assertEqual(classic['eligible'], ['hazelnut'])  # the page hides it again on switching to Classic
+
 
 @unittest.skipIf(storefront is None, 'Flask not installed')
 class Consistency(unittest.TestCase):
@@ -136,10 +161,10 @@ class Consistency(unittest.TestCase):
             p = catalog.products()[slug]
             kb = json.loads((ROOT / f'kb/{key}.json').read_text(encoding='utf-8'))['text']
             html = page(slug)[1]
-            for value in (p['name'], f"₹{p['price_inr']}", f"₹{p['mrp_inr']}", ', '.join(p['ingredients'])):
+            x = item(html, slug)
+            for value in (x['name'], f"₹{x['price']}", f"₹{x['mrp']}", ', '.join(x['ingredients'])):
                 self.assertIn(value, kb)
-            for value in (f"₹{p['price_inr']}", f"₹{p['mrp_inr']}", *p['ingredients']):
-                self.assertIn(value, html)
+            self.assertIn(f'<h1>{p["name"]}</h1>', html)
         kb001 = json.loads((ROOT / 'kb/kb-001.json').read_text(encoding='utf-8'))['text']
         kb005 = json.loads((ROOT / 'kb/kb-005.json').read_text(encoding='utf-8'))['text']
         for term in ('2–6°C', '7 days'):
@@ -149,7 +174,7 @@ class Consistency(unittest.TestCase):
     def test_price_change_flows_to_page_and_kb_only_for_that_product(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = copy_data(Path(tmp))
-            before = {slug: page(slug, root=root)[1] for slug in catalog.SLOTS}
+            before = {slug: item(page(slug, root=root)[1], slug) for slug in catalog.SLOTS}
             kb_before = {k: (root / f'kb/{k}.json').read_text(encoding='utf-8') for k in catalog.SLOTS.values()}
             path = root / 'products/hazelnut.json'
             data = json.loads(path.read_text(encoding='utf-8'))
@@ -158,10 +183,10 @@ class Consistency(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'stale kb-017'):
                 catalog.sync(root)
             catalog.sync(root, build=True)
-            after = {slug: page(slug, root=root)[1] for slug in catalog.SLOTS}
+            after = {slug: item(page(slug, root=root)[1], slug) for slug in catalog.SLOTS}
             self.assertEqual(before['classic'], after['classic'])
-            self.assertIn('₹600', after['hazelnut'])
-            self.assertIn('₹100 per bottle', after['hazelnut'])
+            self.assertEqual((after['hazelnut']['price'], after['hazelnut']['perBottle']), (600, '100'))
+            self.assertIn('₹600', page('hazelnut', root=root)[1].split('<noscript>')[1])
             self.assertEqual(kb_before['kb-016'], (root / 'kb/kb-016.json').read_text(encoding='utf-8'))
             self.assertIn('Pack price ₹600', (root / 'kb/kb-017.json').read_text(encoding='utf-8'))
 

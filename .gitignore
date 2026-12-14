@@ -25,3 +25,7 @@ raw-runs/
 results/
 /results_baseline.json
 /results_baseline_calls.txt
+
+# Storefront build tooling. The built bundle in static/dist/ is committed so Flask runs without Node.
+frontend/node_modules/
+frontend/.npm-cache/

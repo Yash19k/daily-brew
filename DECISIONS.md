@@ -81,8 +81,9 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-047](#adr-047--the-owner-approves-referral-only-for-health-plus-a-factual-question) | The owner approves referral-only for health plus a factual question | Phase 2 closeout | Accepted |
 | [ADR-048](#adr-048--phase-4-provider-a-free-tier-with-gemini-as-the-leading-candidate) | Phase 4 provider: a free tier, with Gemini as the leading candidate | Phase 2 closeout | Proposed |
 | [ADR-049](#adr-049--hand-off-to-a-fresh-session-before-phase-3) | Hand off to a fresh session before Phase 3 | Phase 2 closeout | Accepted |
-| [ADR-050](#adr-050--storefront-art-direction-a-bottling-label-identity-per-flavour) | Storefront art direction: a bottling-label identity per flavour | Phase 3 | Accepted |
+| [ADR-050](#adr-050--storefront-art-direction-a-bottling-label-identity-per-flavour) | Storefront art direction: a bottling-label identity per flavour | Phase 3 | Superseded by ADR-052 |
 | [ADR-051](#adr-051--flask-storefront-with-a-server-decided-offer-and-a-clamped-client-timer) | Flask storefront with a server-decided offer and a clamped client timer | Phase 3 | Accepted |
+| [ADR-052](#adr-052--replace-the-storefront-design-with-the-owners-3d-prototype) | Replace the storefront design with the owner's 3D prototype | Phase 3 | Accepted |
 
 ## Most important decisions
 
@@ -109,7 +110,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048.
-- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051.
+- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
 
@@ -1954,7 +1955,7 @@ Suggested answer: CLAUDE.md is loaded automatically and points to it. Its checkp
 - **Date:** 2026-12-14
 - **Phase:** Phase 3
 - **Category:** Frontend and UI/UX
-- **Status:** Accepted
+- **Status:** Superseded by ADR-052
 - **Decision maker:** AI (direction chosen under the owner's Phase 3 brief: "Choose one strong design direction and execute it"); owner review pending at the Phase 3 checkpoint
 - **Related files:** [templates/product.html](templates/product.html), [static/site.css](static/site.css), [tools/artwork.py](tools/artwork.py), `static/classic.svg`, `static/hazelnut.svg`
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-050" -- DECISIONS.md`)
@@ -1998,7 +1999,7 @@ Suggested answer: the repository rules forbid external font hotlinks. System fon
 - **Category:** Frontend and UI/UX
 - **Status:** Accepted
 - **Decision maker:** AI, following ARCHITECTURE §02 and §04 and ADR-003, ADR-007 and ADR-008
-- **Related files:** [app.py](app.py), [static/offer.js](static/offer.js), [test_storefront.py](test_storefront.py), [requirements.txt](requirements.txt), [constraints.txt](constraints.txt)
+- **Related files:** [app.py](app.py), [frontend/src/main.js](frontend/src/main.js) (moved there from `static/offer.js` by ADR-052), [test_storefront.py](test_storefront.py), [requirements.txt](requirements.txt), [constraints.txt](constraints.txt)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-051" -- DECISIONS.md`)
 
 ### Problem
@@ -2032,3 +2033,55 @@ The copy feedback depends on the Clipboard API. When it fails, the button shows 
 ### Possible interviewer follow-up
 **Q: How did you test expiry without waiting for 1 January?**
 Suggested answer: a labelled fixture clock that the page announces, plus server tests at the exact oracle instants. The real config dates are never changed.
+
+## ADR-052 — Replace the storefront design with the owner's 3D prototype
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 3
+- **Category:** Frontend and UI/UX
+- **Status:** Accepted
+- **Supersedes:** ADR-050
+- **Decision maker:** Owner (the design and the switch); AI (how it was integrated)
+- **Related files:** [frontend/](frontend/), [templates/product.html](templates/product.html), [app.py](app.py), [catalog.py](catalog.py), `products/*.json`, `static/dist/`, [ai-logs/02-codex-3d-prototype-chat-log.md](ai-logs/02-codex-3d-prototype-chat-log.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-052" -- DECISIONS.md`)
+
+### Problem
+After reviewing the ADR-050 page, the owner did not like it. They had built a separate 3D prototype in another folder with a Codex session. Owner message, 2026-12-14: "I don't like the current website. I have made a New website … use … that exact website to implement it in this one and remove the current one."
+
+### Options considered
+1. Keep the ADR-050 page.
+2. Run the prototype as a separate Vite app, with its own copies of the product JSON and its own offer file.
+3. Use the prototype's code and design unchanged, built by Vite into Flask's static folder. Flask and one Jinja template stay as the server, and the repo's validated data feeds the page.
+
+### Final decision
+Option 3.
+- **Code.** The prototype's `src/` and `public/` moved to `frontend/` with their package files. The original folder was copied, not deleted.
+- **Build.** `frontend/vite.config.js` builds into `static/dist/`, and the build is committed so the site runs without Node.
+- **Removed.** The ADR-050 template, CSS, offer script, SVG artwork and `tools/artwork.py`.
+- **Data.** The prototype's bundled `classic.json`, `hazelnut.json` and `promo.json` are deleted. The page now reads one JSON block that `templates/product.html` renders from `catalog.products()` and `config/offer.json`, and HTML-escapes it before use.
+- **Content.** The prototype's richer copy moved into `products/*.json`: descriptions, tasting notes, titled benefits and steps, ingredient notes, and reviews with cities. `catalog.py` now validates those shapes, and the unused image path rule is dropped. The four FAQs per product keep the earlier KB-checked wording. kb-016/017 are unchanged.
+- **Offer.** The prototype's device-clock check is replaced by ADR-051's server time plus a clamped client timer. Switching to an ineligible flavour hides the banner.
+- **Routes.** Flavour switching stays in-page, as designed, but updates the URL to `/products/<slug>` and the page title. A `<noscript>` fallback shows the name, prices, ingredients, steps and FAQs.
+- **Chat log.** The prototype's chat log is copied to `ai-logs/` at the owner's request, with local profile paths shortened.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): keeping Flask and the validated JSON preserves the mandatory Part A requirements (one template, two JSON products, a config-driven offer, KB consistency), while the owner gets their design unchanged.
+
+### Trade-offs
+- The frontend now needs Node and Vite to change, against CLAUDE.md's "plain CSS and JS". three.js adds about 185 kB gzipped, loaded lazily.
+- The page renders with JavaScript. Without it, only the `<noscript>` summary shows.
+- The prototype's quantity stepper shows a running total but has no cart. It is kept because the owner's prototype brief asked for quantity.
+- An optional music button plays tones generated in the browser, only after a tap.
+- Two prototype FAQs ("Do I need to dilute it?") were replaced by the KB-checked ones.
+
+### Evidence
+- `test_storefront.py`: 12 tests.
+- Headless-Edge DOM checks of both offer transitions with the fixture clock.
+- `evidence/phase3/` screenshots and README. That README notes headless WebGL cannot draw inside iframes, so the 3D bottle is shown at 500 and 1440 px, while the 375 px layout and overflow were measured.
+
+### Interview explanation
+"I prototyped the visual design separately, then integrated it into the Flask app so that the server and the validated JSON still own every price and claim, and the 3D frontend only presents them."
+
+### Possible interviewer follow-up
+**Q: Why commit the built bundle?**
+Suggested answer: the assignment runs as a Flask app. Committing `static/dist/` means a reviewer needs only Python to run it. `npm run build` regenerates it from `frontend/src/`.

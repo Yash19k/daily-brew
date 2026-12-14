@@ -26,8 +26,12 @@ def products(root=ROOT):
         require(p['price_inr'] <= p['mrp_inr'], 'price')
         if slug == 'classic':
             require((size, count, p['price_inr'], p['mrp_inr']) == (200,6,540,600), 'Classic contract')
-        for key in ('benefits','ingredients','serving_steps'):
-            require(isinstance(p[key],list) and p[key] and all(isinstance(x,str) and x.strip() for x in p[key]), key)
+        text = lambda x: isinstance(x,str) and x.strip()
+        titled = lambda x: isinstance(x,dict) and text(x.get('title')) and text(x.get('text'))
+        for key, ok in (('ingredients',text),('tasting_notes',text),('ingredient_notes',text),
+                        ('benefits',titled),('serving_steps',titled)):
+            require(isinstance(p[key],list) and p[key] and all(ok(x) for x in p[key]), key)
+        require(len(p['ingredient_notes']) == len(p['ingredients']), 'one note per ingredient')
         require(len(p['benefits']) == 3 and len(p['faqs']) == 4, 'section counts')
         require(all(f['question'].strip() and f['answer'].strip() for f in p['faqs']), 'FAQ')
         answers = ' '.join(f['answer'] for f in p['faqs'])
@@ -35,9 +39,7 @@ def products(root=ROOT):
         for term in (f'{size} ml', f'{size*count/1000:g} litres','2–6°C','7 days','150 mg'):
             require(term in answers, f'{slug} FAQ needs {term}')
         require(p['reviews'] and p['reviews_label'].strip() and all(
-            r['name'].strip() and r['text'].strip() and type(r['rating']) is int and 1<=r['rating']<=5
-            for r in p['reviews']), 'reviews')
-        require(p['image']['src'] == f'/static/{slug}.svg' and p['image']['alt'].strip(), 'image metadata')
+            text(r['name']) and text(r['city']) and text(r['text']) for r in p['reviews']), 'reviews')
         result[slug] = p
     return result
 

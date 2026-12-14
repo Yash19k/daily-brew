@@ -1,6 +1,6 @@
 # Daily Brew | A + B
 
-**Phase 2 implemented offline and closed out; no live run yet, so every result below is pending. The API budget is strictly ₹0 ([ADR-045](DECISIONS.md)): no paid call is made. A new session starts with [docs/HANDOFF.md](docs/HANDOFF.md).** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
+**Phases 2 and 3 implemented offline; no live run yet, so every result below is pending. The API budget is strictly ₹0 ([ADR-045](DECISIONS.md)): no paid call is made. A new session starts with [docs/HANDOFF.md](docs/HANDOFF.md).** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
 
 ```powershell
 python -X utf8 catalog.py --check
@@ -32,7 +32,21 @@ Phase 2 • the optimized assistant is [brew.py](brew.py): local rules first, th
 - **Owner decisions.** The owner approved the wider health rule ([ADR-046](DECISIONS.md)): it covers more than the KB's three examples (for example diabetes, allergies, kidney or liver conditions, generic drug names such as warfarin, and "is N bottles a day safe") and prefers a doctor referral when unsure. The owner also approved referral-only replies to a health question with a factual part, accepting that the factual part goes unanswered ([ADR-047](DECISIONS.md)).
 - **Known limits.** The rules are lexical. The after traces ([evidence/phase2-trace-after.txt](evidence/phase2-trace-after.txt), [evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt)) and [the as-built notes](docs/PHASE2-RETRIEVAL.md#as-built-phase-2-offline) list the remaining misses. Every test case is a development case. Generalisation needs the owner's held-out set, run after the code is frozen.
 
-Still to do: HTML, illustrations, browser verification, actual transcripts and measured results. Add the five-minute clean setup after testing it.
+Phase 3 • the storefront (Part A). Flask serves one Jinja template, [templates/product.html](templates/product.html), at `/products/classic` and `/products/hazelnut` (`/` redirects to Classic). The design is the owner's 3D prototype ([ADR-052](DECISIONS.md)): Three.js bottle, flavour switching, six-pack, ingredients, pour animation, reviews and FAQs, in [frontend/src/](frontend/src/).
+- **Data.** Every product fact comes from `products/*.json`, validated by `catalog.products()`. The prices, ingredients and four FAQs agree with kb-016/017, kb-001 and kb-005. Flask computes the unit price and saving and passes the data to the page as JSON. The page script HTML-escapes it before rendering.
+- **Offer.** [config/offer.json](config/offer.json) drives the banner. The server decides whether it is live (`enabled AND eligible AND start <= now < end`). The page then shows or hides it at the exact start and end, using the server's time ([ADR-051](DECISIONS.md)). A missing or broken config hides the banner and keeps the products available.
+- **Run it.**
+  ```powershell
+  python -m venv .venv; .venv\Scripts\python -m pip install -r requirements.txt -c constraints.txt
+  .venv\Scripts\python -X utf8 app.py        # http://127.0.0.1:5000/
+  ```
+  The built scripts are committed in `static/dist/`, so Node is not needed to run the site.
+- **Change the frontend.** Run `npm ci` and then `npm run build` in `frontend/`, or `npm run watch` while editing, and commit the rebuilt `static/dist/`.
+- **Offer demo.** To demo the offer at a chosen moment without editing live dates, set the labelled fixture clock, for example `$env:DAILY_BREW_NOW='2026-12-31T23:59:50+05:30'`. The page footer then says "Test fixture clock".
+- **Tests.** [test_storefront.py](test_storefront.py) covers the routes, prices, sections, escaping, the offer oracle, bad configs, KB consistency and the price-mutation check. It skips when Flask is not installed.
+- **Evidence.** Screenshots and their limits are in [evidence/phase3/](evidence/phase3/README.md).
+
+Still to do: actual transcripts and measured results. Add the five-minute clean setup after testing it.
 
 ## Owner-run live baseline (not yet run, unverified)
 

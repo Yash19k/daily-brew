@@ -17,7 +17,7 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 | --- | --- | --- |
 | 1. Provider and baseline | Built and tested offline. `baseline.call_llm` → [provider.py](../provider.py) (OpenAI Responses API). | Approved |
 | 2. Brew Buddy (Part B) | Built offline, then the closeout corrections below. No live run. | Approved for offline implementation. The closeout corrections were done in this session and have not been reviewed by the owner yet. |
-| 3. Storefront (Part A) | **Not started.** The owner approved it (§10). This session stopped before it, as instructed. | Pending: the next session builds it and stops at the Phase 3 checkpoint. |
+| 3. Storefront (Part A) | **Built offline (2026-12-14).** Flask + one Jinja template serving the owner's 3D prototype design (ADR-052), driven by the validated JSON and offer config. | Pending: the owner's Phase 3 review. |
 | 4. Freeze and measure | Not started. The provider is not chosen (ADR-048). | — |
 | 5. Evidence and video | Not started. | — |
 
@@ -49,7 +49,7 @@ Two independent subagents reviewed the corrections, one for privacy and one for 
 - **No fabrication.** No invented results, grades, prices, logs, transcripts, reviews presented as real, or owner reasoning. Fill no grades. Generate no held-out set. Label development cases as development cases.
 - **Scope.** Parts B and A only. No Part C, checkout, cart, authentication, dashboards, vector database, LLM judge, agent framework or deployment. No chat on the storefront by default (ARCHITECTURE §02, §09).
 - **Privacy.** Do not read `.env`, `private-logs/`, `results/` or `raw-runs/`. Personal identifiers never reach a provider.
-- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-050**.
+- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-053**.
 - **No line-count refactors** and **no growing the vocabulary table** to chase misses (ADR-043).
 
 ## 3. Requirements: completed and pending
@@ -62,9 +62,9 @@ From ARCHITECTURE §01. "Offline" means verified by tests without any model call
 | B2 | 15 frozen questions, one criterion each | Done | `eval/` is intact and hash-locked. |
 | B3 | A lower-cost strategy | Built | `brew.py`: local routes plus selected evidence. Savings are unmeasured. |
 | B4 | Same questions, 30 personal verdicts, honest metrics | Tooling done | `evaluate.py`, `tools/report.py`. Pending: the provider choice, the owner's live run, the owner's 30 grades, the README table. |
-| A1 | Two JSON files, one layout | Data done; page **not built** | `products/*.json` and `catalog.products()` validate them. There is no `app.py`, template or CSS yet. |
-| A2 | Classic: 200 ml × 6, ₹540, MRP ₹600, three benefits, ingredients, serving, four FAQs, reviews | Data done; page **not built** | `catalog.py` enforces the Classic contract and the section counts. |
-| A3 | Config-controlled offer with automatic start and expiry | Logic done; UI **not built** | `config/offer.json`, `catalog.offer_window` and `catalog.active`. The client recheck and browser test are pending. |
+| A1 | Two JSON files, one layout | Done offline | `products/*.json` → `catalog.products()` → `app.py` → `templates/product.html` → `frontend/src/` (built to `static/dist/`). |
+| A2 | Classic: 200 ml × 6, ₹540, MRP ₹600, three benefits, ingredients, serving, four FAQs, reviews | Done offline | `catalog.py` and `test_storefront.py`; screenshots in `evidence/phase3/`. |
+| A3 | Config-controlled offer with automatic start and expiry | Done offline | Server state plus a clamped client timer (ADR-051); both transitions checked in headless Edge with the fixture clock. |
 | S1 | Repo, session logs, AI notes, README, recording | Partly done | The repo is public. `AI_NOTES.md` incidents and personal reasoning are the owner's to write. `ai-logs/` has only planning excerpts. The recording is not made. |
 
 ## 4. Architecture in one page
@@ -116,7 +116,9 @@ Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - the held-out set;
 - the provider choice.
 
-Environment: Flask is **not installed**, and there is no `.venv`. Edge and Chrome are installed, so headless screenshots work.
+Environment: Flask 3.1.3 is installed in `.venv` (`requirements.txt`, `constraints.txt`). Node is installed. `frontend/node_modules` is local and ignored. Edge and Chrome are installed, so headless screenshots work, but headless WebGL does not draw inside iframes (see `evidence/phase3/README.md`).
+
+Storefront limitations (ADR-052): the page needs JavaScript (there is a `<noscript>` summary); the 3D bottle at 375 px and the music button have not been checked on a physical phone; the quantity stepper totals packs but there is no cart; changing the frontend needs `npm run build` and a commit of `static/dist/`.
 
 ## 6. Installed skills and how to use them
 
@@ -153,7 +155,7 @@ From `Daily-Brew/` with Python 3.11+. No dependencies are needed.
 ```powershell
 python -X utf8 tools/check_starter.py   # PASS: protected baseline functions and prompt, 5 seeds, 17 KB files, ...
 python -X utf8 catalog.py --check       # OK: 2 products, 17 KB files, valid offer configuration. ...
-python -X utf8 -m unittest              # 183 tests, OK (as of the closeout commits)
+python -X utf8 -m unittest              # 195 tests, OK with Flask (.venv); 12 storefront tests skip without it
 python -X utf8 tools/trace.py           # frozen 15: only Q10 differs from evidence/phase2-trace-after.txt (kb-013 excluded)
 python -X utf8 evaluate.py              # preflight only: sends and writes nothing
 ```

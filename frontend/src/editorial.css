@@ -1,0 +1,224 @@
+:is(#benefits, #reviews, #faq, #footer) {
+  --ed-dark: #25150f;
+  --ed-cherry: #ef622d;
+  --ed-cream: #fff0d8;
+  --ed-pad: clamp(4.5rem, 7.5vw, 11rem);
+  font-family: var(--body);
+}
+
+:is(#benefits, #reviews, #faq, #footer) :is(h2,h3,p,ol,blockquote,figure) {
+  margin: 0;
+}
+
+:is(#benefits, #reviews, #faq) .ed-kicker {
+  font: 600 clamp(11px, .9vw, 16px)/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+:is(#benefits, #faq) h2 {
+  font: 400 clamp(60px, 9vw, 216px)/.99 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.025em;
+}
+
+#benefits {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 var(--gutter);
+  overflow: hidden;
+  background-color: var(--ed-dark);
+  color: var(--ed-cream);
+}
+
+#benefits .ed-intro {
+  position: relative;
+  padding-block: var(--ed-pad) min(20vw, 470px);
+}
+
+#benefits .ed-branch {
+  position: absolute;
+  bottom: -2vw;
+  left: -3.5vw;
+  width: min(40vw, 960px);
+  color: #f8ce93;
+  transform-origin: bottom left;
+  transition: transform 1s cubic-bezier(.2,.8,.2,1);
+}
+
+#benefits .ed-list {
+  padding: var(--ed-pad) 0;
+  list-style: none;
+  align-self: center;
+}
+
+#benefits li {
+  display: flex;
+  gap: clamp(26px, 3.5vw, 100px);
+  padding: clamp(26px, 2.8vw, 76px) 0;
+  border-block-start: 1px solid #fff0d84a;
+}
+
+#benefits li:last-child { border-block-end: 1px solid #fff0d84a; }
+#benefits .ed-kicker { margin-top: .45em; color: #ff9e67; }
+#benefits li h3 {
+  font: 500 clamp(28px, 3.3vw, 84px)/1.04 var(--serif);
+  letter-spacing: -.045em;
+  color: inherit;
+  transition: color .3s;
+}
+
+#benefits li p {
+  margin-top: .7em;
+  max-width: 44ch;
+  color: #ebd7c3;
+  font-size: clamp(15px, 1.2vw, 26px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+#faq {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38% 62%;
+  padding: var(--ed-pad) var(--gutter);
+}
+
+#faq::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--gutter) auto;
+  border-top: 1px solid;
+  opacity: .33;
+}
+
+#faq h2 {
+  font-size: clamp(64px, 12vw, 280px);
+  text-transform: none;
+  margin-top: .15em;
+}
+
+#faq h3 { border-top: 1px solid color-mix(in srgb, var(--ink) 32%, transparent); }
+#faq .ed-questions { border-bottom: 1px solid color-mix(in srgb, var(--ink) 32%, transparent); }
+#faq button {
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: inherit;
+  padding: clamp(24px, 2.2vw, 54px) 0;
+  font: 600 clamp(18px, 1.7vw, 42px)/1.25 var(--body);
+  letter-spacing: -.03em;
+}
+
+#faq button span {
+  display: block;
+  width: 1em;
+  height: 1em;
+  position: relative;
+  flex-shrink: 0;
+}
+
+#faq button span::before, #faq button span::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 0;
+  background: currentColor;
+  transition: transform .35s;
+}
+
+#faq button[aria-expanded=false] span::after { transform: rotate(90deg); }
+#faq .ed-answer {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows .38s ease, opacity .36s;
+}
+
+#faq .ed-answer[inert] { grid-template-rows: 0fr; opacity: 0; }
+#faq .ed-answer > div { overflow: hidden; }
+#faq .ed-answer p {
+  padding: 0 8% 1.8em 0;
+  max-width: 66ch;
+  font-size: clamp(16px, 1.25vw, 28px);
+  line-height: 1.5;
+}
+
+#footer {
+  background: var(--ed-dark);
+  color: var(--ed-cream);
+  padding: clamp(38px, 4vw, 90px) var(--gutter) 3vw;
+}
+
+#footer nav {
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  font: 500 clamp(15px, 1.15vw, 28px)/1.4 var(--body);
+}
+
+#footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  color: inherit;
+}
+
+#footer a:last-child { margin-inline-start: auto; gap: 12px; }
+#footer a svg { transform: rotate(-90deg); }
+#footer .ed-sign {
+  display: block;
+  margin-top: 4vw;
+  width: 100%;
+  font: 400 255px var(--display);
+  letter-spacing: -.02em;
+  fill: currentColor;
+  overflow: visible;
+}
+
+#footer .ed-sign > g { color: var(--ed-cherry); fill: currentColor; }
+#footer .ed-rays { transition: transform 1.8s cubic-bezier(.2,.8,.2,1); }
+:is(#reviews,#faq,#footer) :focus-visible { outline: 2px solid; outline-offset: 4px; }
+
+@media (hover: hover) {
+  #benefits .ed-branch:hover { transform: rotate(-3deg); }
+  #benefits li:hover h3, #footer a:hover { color: #ff9e67; }
+  #reviews .ed-carousel button:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  #faq button:hover span { color: var(--accent); }
+  #footer .ed-sign:hover .ed-rays { transform: rotate(90deg); }
+}
+
+@media (max-width: 720px) {
+  :is(#benefits,#reviews,#faq) { --ed-pad: 58px; }
+  #benefits, #faq { display: block; }
+  #benefits .ed-intro { padding-block: var(--ed-pad) 30px; }
+  #benefits .ed-intro h2 { font-size: 11vw; }
+  #benefits .ed-branch { left: auto; right: -4vw; bottom: 0; width: 43vw; }
+  #benefits .ed-list { padding: 0 0 var(--ed-pad); }
+  #benefits li { gap: 19px; padding: 25px 0; }
+  #benefits li p { margin-top: .5em; }
+  #faq h2 { font-size: 21vw; margin-block: .08em .4em; }
+  #faq button { padding-block: 22px; }
+  #footer { padding-block: 30px 6vw; }
+  #footer nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  #footer a:last-child { margin-inline-start: 0; }
+  #footer .ed-sign { margin-top: 8vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#benefits,#reviews,#faq,#footer) * { transition: none !important; }
+  #benefits .ed-branch:hover, #footer .ed-sign:hover .ed-rays { transform: none; }
+  #faq button span::after { transition: none; }
+}

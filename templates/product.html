@@ -3,116 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6e9d6">
   <title>{{ p.name }} | Daily Brew</title>
   <meta name="description" content="{{ p.description }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
-  <script src="{{ url_for('static', filename='offer.js') }}" defer></script>
+  <link rel="icon" href="{{ url_for('static', filename='dist/sun.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
+  <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
 </head>
 <body data-flavour="{{ p.slug }}">
-  <a class="skip" href="#main">Skip to product</a>
-
-  {% if offer %}
-  <aside class="offer" aria-label="Current offer" data-offer
-         data-start="{{ offer.start_ms }}" data-end="{{ offer.end_ms }}" data-now="{{ offer.now_ms }}"
-         {% if not offer.active %}hidden{% endif %}>
-    <p class="offer-text">
-      <strong>{{ offer.percent }}% off</strong> with code <code class="offer-code">{{ offer.code }}</code>
-      <span class="offer-ends">Ends {{ offer.ends }}</span>
-    </p>
-    <button type="button" class="offer-copy" data-copy="{{ offer.code }}">Copy code</button>
-    <span class="vh" role="status" data-copy-status></span>
-  </aside>
-  {% endif %}
-
-  <header class="top">
-    <a class="wordmark" href="{{ url_for('home') }}">Daily Brew</a>
-    <nav aria-label="Flavours">
-      <ul class="flavours">
-        {% for item in products %}
-        <li><a href="{{ url_for('product', slug=item.slug) }}"
-               {% if item.slug == p.slug %}aria-current="page"{% endif %}>{{ item.flavour }}</a></li>
-        {% endfor %}
-      </ul>
-    </nav>
-  </header>
-
-  <main id="main">
-    <section class="hero" aria-labelledby="product-name">
-      <h1 id="product-name">
-        <span class="vh">Daily Brew</span>
-        <span class="h-flavour">{{ p.flavour }}</span>
-        <span class="h-kind">Cold Brew, {{ p.unit_ml }} ml × {{ p.pack_count }} pack</span>
-      </h1>
-      <div class="hero-copy">
-        <p class="lede">{{ p.description }}</p>
-
-        <div class="price">
-          <p class="price-now"><span class="vh">Pack price </span>{{ price.price }}</p>
-          <p class="price-mrp">MRP <s><span class="vh">was </span>{{ price.mrp }}</s></p>
-          <p class="price-unit">{{ price.unit }} per bottle</p>
-          <p class="price-save">You save {{ price.saving }} ({{ price.saving_percent }}%)</p>
-        </div>
-
-        <a class="serve-link" href="#serve">How to serve</a>
-      </div>
-      <figure class="hero-art">
-        <img src="{{ p.image.src }}" alt="{{ p.image.alt }}" width="500" height="600">
-      </figure>
-    </section>
-
-    <section class="benefits" aria-label="Why {{ p.flavour }}">
-      <ul>
-        {% for benefit in p.benefits %}<li>{{ benefit }}</li>{% endfor %}
-      </ul>
-    </section>
-
-    <section class="inside" aria-labelledby="ingredients">
-      <h2 id="ingredients">Ingredients</h2>
-      <ul class="ingredient-list">
-        {% for item in p.ingredients %}<li>{{ item }}</li>{% endfor %}
-      </ul>
-      <p class="inside-note">That is the full list, {{ p.unit_ml }} ml at a time.</p>
-    </section>
-
-    <section class="serve" id="serve" aria-labelledby="serve-title" tabindex="-1">
-      <h2 id="serve-title">How to serve</h2>
-      <ol class="steps">
-        {% for step in p.serving_steps %}<li>{{ step }}</li>{% endfor %}
-      </ol>
-    </section>
-
-    <section class="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Questions</h2>
-      {% for faq in p.faqs %}
-      <details>
-        <summary>{{ faq.question }}</summary>
-        <p>{{ faq.answer }}</p>
-      </details>
-      {% endfor %}
-    </section>
-
-    <section class="reviews" aria-labelledby="reviews-title">
-      <h2 id="reviews-title">Reviews</h2>
-      <p class="reviews-label">{{ p.reviews_label }}</p>
-      <ul class="review-list">
-        {% for review in p.reviews %}
-        <li>
-          <p class="stars" aria-hidden="true">{{ '★' * review.rating }}<span class="stars-off">{{ '★' * (5 - review.rating) }}</span></p>
-          <p class="vh">Rated {{ review.rating }} out of 5</p>
-          <blockquote><p>{{ review.text }}</p></blockquote>
-          <p class="reviewer">{{ review.name }}</p>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
+  <a class="skip" href="#product">Skip to product details</a>
+  <main id="top">
+    <div id="studio">
+      <section id="hero" aria-label="Discover Daily Brew"></section>
+      <section id="product" aria-label="Pack details"></section>
+      <div id="motion" aria-hidden="true"><div class="shadow"></div><canvas id="poster"></canvas></div>
+    </div>
+    <section id="benefits"></section>
+    <section id="ingredients"></section>
+    <section id="pour"></section>
+    <section id="reviews"></section>
+    <section id="faq"></section>
   </main>
+  <footer id="footer"></footer>
 
-  <footer class="foot">
-    {% for item in products if item.slug != p.slug %}
-    <a class="also" href="{{ url_for('product', slug=item.slug) }}">Also brewing: {{ item.flavour }}</a>
-    {% endfor %}
-    <p>Daily Brew is a fictional store made for a prototype. Nothing on this page can be bought.</p>
-    {% if fixture %}<p class="fixture">Test fixture clock: {{ fixture }}</p>{% endif %}
-  </footer>
+  {# The one product template: the page script renders every section from this validated data. #}
+  <script type="application/json" id="brew-data">{{ data|tojson }}</script>
+
+  <noscript>
+    <article class="noscript">
+      <h1>{{ p.name }}</h1>
+      <p>{{ p.description }}</p>
+      <p>Pack price {{ price.price }}, MRP <s>{{ price.mrp }}</s>, {{ price.unit }} per bottle, you save {{ price.saving }}.</p>
+      {% if offer and offer.active %}<p>Flat {{ offer.percent }}% off with code {{ offer.code }}. Ends {{ offer.ends }}.</p>{% endif %}
+      <h2>Ingredients</h2>
+      <ul>{% for item in p.ingredients %}<li>{{ item }}</li>{% endfor %}</ul>
+      <h2>How to serve</h2>
+      <ol>{% for step in p.serving_steps %}<li>{{ step.title }}: {{ step.text }}</li>{% endfor %}</ol>
+      <h2>FAQs</h2>
+      {% for faq in p.faqs %}<details><summary>{{ faq.question }}</summary><p>{{ faq.answer }}</p></details>{% endfor %}
+      <p>{% for item in products %}<a href="{{ url_for('product', slug=item.slug) }}">{{ item.flavour }}</a> {% endfor %}</p>
+    </article>
+  </noscript>
+  {% if fixture %}<p class="fixture">Test fixture clock: {{ fixture }}</p>{% endif %}
 </body>
 </html>

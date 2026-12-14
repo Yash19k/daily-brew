@@ -1,0 +1,178 @@
+#pour {
+  --pour-orange: #ffa26a;
+  --pour-cream: #fff2db;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 43% 57%;
+  min-height: clamp(660px, 56vw, 100svh);
+  background:
+    radial-gradient(ellipse 37% 11% at 70% 91%, #ed94506b, transparent),
+    radial-gradient(ellipse 42% 63% at 77% 52%, #c85a23 0%, #823819 42%, #4c2113 73%, transparent),
+    #26130e;
+  color: var(--pour-cream);
+}
+
+#pour[data-flavour="hazelnut"] {
+  background:
+    radial-gradient(ellipse 37% 11% at 70% 91%, #f4b56a6b, transparent),
+    radial-gradient(ellipse 42% 63% at 77% 52%, #cf8240 0%, #80431e 42%, #4a2312 73%, transparent),
+    #29150f;
+}
+
+#pour .pour-copy {
+  padding: clamp(60px, 6vw, 124px) 0 clamp(60px, 6vw, 124px) var(--gutter);
+}
+
+#pour .pour-eyebrow, #pour .pour-index, #pour .pour-controls button {
+  font: 500 12px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+#pour .pour-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .9em;
+  color: var(--pour-orange);
+}
+
+#pour .pour-eyebrow::before {
+  content: "";
+  width: 2.3em;
+  border-top: 1px solid;
+}
+
+#pour .pour-title {
+  font: 400 clamp(68px, 7.3vw, 168px)/.98 var(--display);
+  letter-spacing: -.03em;
+  color: inherit;
+  text-transform: uppercase;
+  margin: .24em 0 .45em;
+}
+
+#pour .pour-title span { color: var(--pour-orange); }
+#pour .pour-list { list-style: none; }
+
+#pour button {
+  background: none;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 0;
+  padding: 0;
+}
+
+#pour button:focus-visible { outline: 2px solid var(--pour-orange); outline-offset: 4px; }
+#pour .pour-list li { border-top: 1px solid #fff2db40; }
+#pour .pour-list li:last-child { border-bottom: 1px solid #fff2db40; }
+
+#pour .pour-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(42px, 4vw, 80px) 1fr;
+  width: 100%;
+  padding-block: clamp(15px, 1.45vw, 28px);
+  font: 400 clamp(14px, 1.07vw, 21px)/1.42 var(--body);
+}
+
+#pour .pour-row::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 100%;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--pour-orange);
+  transition: transform .45s ease;
+}
+
+#pour .pour-index { padding-top: .44em; }
+#pour .pour-step-title {
+  font: 600 clamp(20px, 1.85vw, 36px)/1.12 var(--body);
+  letter-spacing: -.035em;
+}
+
+#pour .pour-row[aria-current="step"]::before { transform: scaleX(1); }
+#pour .pour-index, #pour .pour-step-title { transition: color .28s ease; }
+#pour :is(.pour-row[aria-current="step"],.pour-row:hover) :is(.pour-step-title,.pour-index) {
+  color: var(--pour-orange);
+}
+
+#pour .pour-details {
+  display: block;
+  max-width: 38ch;
+  margin-top: .38em;
+  color: #eed6c5;
+}
+
+#pour .pour-stage {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+}
+
+#pour .pour-stage canvas, #pour .pour-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#pour .pour-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  margin-top: 1.2rem;
+}
+
+#pour .pour-controls[hidden], #pour .pour-stage [hidden] { display: none; }
+#pour .pour-controls[data-pending] { visibility: hidden; }
+#pour .pour-controls button {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  min-height: 44px;
+  color: var(--pour-cream);
+  transition: color .25s ease;
+}
+
+#pour .pour-controls button:hover { color: var(--pour-orange); }
+#pour .pour-controls svg { width: 18px; height: 18px; }
+#pour .pour-controls button:disabled { opacity: .48; cursor: default; }
+#pour .pour-controls button:first-child { min-width: 8em; }
+
+@media (max-width: 950px) {
+  #pour { grid-template-columns: 46% 54%; }
+  #pour .pour-title { font-size: 7.9vw; }
+}
+
+@media (max-width: 720px) {
+  #pour, #pour[data-flavour="hazelnut"] {
+    grid-template-columns: 1fr;
+    background: radial-gradient(ellipse 75% 35% at 52% 36%, #aa4b1f, #542613 58%, transparent), #26130e;
+    padding-block: 48px 36px;
+  }
+  #pour[data-flavour="hazelnut"] {
+    background: radial-gradient(ellipse 75% 35% at 52% 36%, #bd7136, #552b17 58%, transparent), #29150f;
+  }
+  #pour .pour-copy { display: contents; }
+  #pour .pour-eyebrow, #pour .pour-title, #pour .pour-list, #pour .pour-controls {
+    margin-inline: var(--gutter);
+  }
+  #pour .pour-title { font-size: 11.6vw; margin-bottom: 0; }
+  #pour .pour-title br { display: none; }
+  #pour .pour-stage { grid-row: 3; height: min(95vw, 500px); margin: 4px 0 18px; }
+  #pour .pour-row { padding-block: 14px; grid-template-columns: 36px 1fr; }
+  #pour .pour-details { max-width: none; }
+  #pour .pour-controls { margin-top: .6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pour .pour-row::before, #pour .pour-index, #pour .pour-step-title { transition: none; }
+}
