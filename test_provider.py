@@ -330,6 +330,19 @@ class ProviderTest(OfflineTest):
                          ['incomplete', 'max_output_tokens', None])
         self.assertIn('warning: response incomplete (max_output_tokens)', err)
 
+    def test_warm_up_builds_one_client_and_sends_nothing(self):
+        sdk = self.fake_sdk(fake_response(fake_usage()))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            provider.warm_up()
+        self.assertEqual(sdk.client_kwargs, [dict(api_key=FAKE_KEY, timeout=provider.TIMEOUT_S, max_retries=0)])
+        self.assertEqual(sdk.context_events, ['enter', 'exit'])  # the client is closed again
+        self.assertEqual((sdk.requests, provider.CALLS, err.getvalue()), ([], [], ''))
+        del os.environ['OPENAI_API_KEY']
+        self.assertRaises(provider.MissingCredentials, provider.warm_up)
+        with mock.patch.object(provider, 'openai', None), mock.patch.dict(os.environ, OPENAI_API_KEY=FAKE_KEY):
+            self.assertRaises(RuntimeError, provider.warm_up)
+
     def test_recorder_is_one_list_growing_once_per_request(self):
         calls = provider.CALLS
         self.fake_sdk(fake_response(fake_usage()))

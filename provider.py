@@ -67,6 +67,23 @@ def settings():
     return values['OPENAI_API_KEY'].strip(), values['OPENAI_MODEL'].strip()
 
 
+def client(api_key):
+    """A client with the fixed settings: finite timeout, no SDK retries."""
+    if openai is None:
+        raise RuntimeError('The openai package is not installed. Run: python -m pip install -r requirements.txt')
+    return openai.OpenAI(api_key=api_key, timeout=TIMEOUT_S, max_retries=0)
+
+
+def warm_up():
+    """Build and close one client without sending a request, and record nothing.
+
+    The first client in a process pays one-time SDK setup (about 0.1-0.3 s offline).
+    The paired evaluator calls this before timing, so neither arm pays it.
+    """
+    with client(settings()[0]) as warm:
+        _ = warm.responses  # loads the Responses resource; no request is sent
+
+
 def complete(system, user):
     """Send one request. Return (answer_text, input_tokens, output_tokens).
 
@@ -76,15 +93,14 @@ def complete(system, user):
     a timeout, is recorded in CALLS and the trace line before it propagates.
     """
     api_key, model = settings()
-    if openai is None:
-        raise RuntimeError('The openai package is not installed. Run: python -m pip install -r requirements.txt')
+    sdk_client = client(api_key)  # raises before recording if the SDK is missing
     record = dict(requested_model=model, model_id=None, response_id=None, status=None,
                   incomplete_reason=None, input_tokens=None, cached_input_tokens=None,
                   cache_write_tokens=None, output_tokens=None, error=None)
     CALLS.append(record)
     try:
-        with openai.OpenAI(api_key=api_key, timeout=TIMEOUT_S, max_retries=0) as client:
-            response = client.responses.create(
+        with sdk_client:
+            response = sdk_client.responses.create(
                 model=model, instructions=system, input=user, store=False,
                 reasoning={'effort': 'none'}, max_output_tokens=MAX_OUTPUT_TOKENS)
         usage = getattr(response, 'usage', None)
