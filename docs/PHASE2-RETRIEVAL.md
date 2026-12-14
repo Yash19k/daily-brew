@@ -1,6 +1,6 @@
 # Phase 2 retrieval requirements
 
-Recorded 2026-12-14 at the end of Phase 1. **Requirements and test plan only. No code yet.** These belong to `brew.answer` in Phase 2 (prompts/01-PHASES.md). `baseline.py`, `kb/`, `eval/questions.txt`, `eval/expected.md` and `tools/probe.py` stay unchanged. The baseline remains the full-KB control.
+Recorded 2026-12-14 at the end of Phase 1 as requirements and a test plan. **What was built is in [As built](#as-built-phase-2-offline) at the end.** These belong to `brew.answer` in Phase 2 (prompts/01-PHASES.md). `baseline.py`, `kb/`, `eval/questions.txt`, `eval/expected.md` and `tools/probe.py` stay unchanged. The baseline remains the full-KB control.
 
 Failure evidence before any change: [evidence/phase1-probe-before-phase2.txt](../evidence/phase1-probe-before-phase2.txt). It is offline lexical output with input hashes. It is not an answer-quality measurement. Make no claim of better answers until the paired run is graded by the owner.
 
@@ -57,3 +57,33 @@ The intent terms should separate the timeline and address entries before any tie
 ## Evidence to show at the Phase 2 checkpoint
 
 Show before and after probe traces for the same inputs, and the development-case and negative test results labelled as such. Show the held-out results separately, if the owner has written the set. Include the ID-permutation test and one remaining retrieval miss. Have a reviewer who did not write it go through the diff. No live calls and no grades.
+
+## As built (Phase 2, offline)
+
+Code: [routing.py](../routing.py) (R1, tracking, redaction), [retrieval.py](../retrieval.py) (R2, R3) and [brew.py](../brew.py) (the decision path). Traces for the same 15 questions: [before](../evidence/phase1-probe-before-phase2.txt) and [after](../evidence/phase2-trace-after.txt). Every case below is a development case, not held-out evidence. No model was called.
+
+**R1.** `routing.health_terms` runs before retrieval. Q5 is now route `health` with cues `pregnant` and `intake safety`: no retrieval and no provider call. Before, the only evidence was kb-005's 150 mg figure. The rule covers kb-003's three areas in English and Hinglish, small typos, and disguised spelling (full-width letters, accents, zero-width characters). It also covers "is N bottles a day safe or okay" questions. Two defaults need the owner's decision:
+- The condition list goes beyond kb-003: diabetes, allergies, kidney and liver conditions, breastfeeding, and generic drug-name endings such as warfarin and metformin.
+- Health plus a factual question returns only the referral, the safest option above. Health plus tracking returns the referral and the order handoff.
+
+**R2.** Ranking adds answer-type signals (duration, temperature, amount, price; +2.0 each) to the IDF score, and maps Hinglish time words such as din. Q10 is now kb-004 12.88 against kb-013 8.09; before, they tied at 8.09 and the ID decided. Candidates sort on exact (−score, −coverage, id), so the ID decides only a true tie. Two tests permute IDs, filenames and file order: test_retrieval does it at the retrieval level, and test_regression in three KB copies through `brew.plan`. A Phase 1 style ranker that breaks ties by ID flips in those copies; brew does not.
+
+Not done: kb-013 (address change) is still sent beside kb-004 for Q10 and other timeline questions, because it scores above half the top score. It is related but not needed. A rule that drops entries matching nothing new was considered and not adopted, because it would also drop kb-006 (straining detail) from brewing questions. Decide with the held-out set.
+
+**R3.** Product names and types from the catalog are entity terms. An entry matched only by them is excluded as `product name or type only`. Q11 is now answered locally as `unsupported`, with kb-016 excluded; before, kb-016 was sent. Integration and review added two more evidence rules:
+- An entry matched only by a bare time word is not evidence (`time word only`).
+- An entry matched only by one KB word outside the concept table, with no product named, is not evidence (`one incidental word only`). An example is "team" from "support team" answering a football question.
+
+The concept table is therefore also the curated domain vocabulary. A missing synonym can cause a false refusal.
+
+**Mixed and multi-part questions.** A tracking request keeps its handoff, and its factual clauses still go to retrieval. A purchase statement with no question word ("I ordered last week") stays with the tracking request. Each clause reserves its best entry. A clause naming only a product ("…and instant coffee?") inherits the question's other words.
+
+**Remaining retrieval misses** (in the after trace):
+- "Is cold brew stronger than instant?" misses kb-005, the 150 mg vs 60 mg comparison.
+- "What is the last date to use the coupon?" ranks kb-001 (storage) first, because "last" still maps to freshness.
+- "Can I freeze cold brew?" is refused locally. The KB does not cover freezing, but a customer may expect storage advice.
+- "Can you deliver to Dubai?" is sent with delivery-policy entries that do not mention Dubai. The model must decline.
+- An off-topic question that shares one concept word still reaches the model with irrelevant evidence. Examples are "How do I store my bitcoin?" and "What is the price of gold?" The second gets a flavour question. The baseline prompt tells the model to say it does not know, but each costs a call.
+
+**Review.** A separate regression pass (test_regression.py) found 7 production bugs. An independent reviewer found 5 important confirmed defects in routing, identifiers, publishing and resume, plus smaller issues and test gaps. Every finding was reproduced before it was fixed, and every fix has a test that fails without it. The fixes are the `fix:` commits after the regression tests.
+
