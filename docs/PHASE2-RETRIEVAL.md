@@ -38,7 +38,7 @@ Failure evidence before any change: [evidence/phase1-probe-before-phase2.txt](..
 
 Map general Hinglish terms (din → days) so kb-004's "business days" carries the signal. The din → days mapping was prompted by the Q10 failure. It is a general word, but Q10 passing afterwards is not evidence that it generalises.
 
-The intent terms should separate the timeline and address entries before any tie-break is needed. **Owner decision.** ARCHITECTURE §05 says "Use deterministic ID ties". Breaking remaining ties on content first (for example, the share of the entry's distinctive terms covered by the query) goes beyond that and needs the owner's sign-off. Without it, an exact tie still falls to the ID. The ID-permutation test then applies only to queries the intent terms separate.
+The intent terms should separate the timeline and address entries before any tie-break is needed. **Owner decision, approved 2026-12-14.** Content-based ranking and tie-breaking come before KB IDs. IDs remain only the final deterministic fallback when the evidence is otherwise equivalent. The decision record, with the previous behaviour, is in ARCHITECTURE §05.
 
 **ID-permutation test.** In a temporary KB copy, swap the IDs and filenames of kb-004 and kb-013. Shuffle the others. Assert the delivery-timeline entry, identified by its text and not its ID, still ranks first for timeline paraphrases. Assert the address entry still ranks first for address paraphrases.
 

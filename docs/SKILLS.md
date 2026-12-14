@@ -42,4 +42,16 @@ Copied project-local into `.claude/skills/` instead of `/plugin install`, which 
 | frontend-design | anthropics/skills `skills/frontend-design/` @ c82f95b | Apache-2.0 (LICENSE.txt) | Markdown only. |
 | ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill `.claude/skills/ui-ux-pro-max/` @ dc79809 | MIT (LICENSE copied from repo root) | 4 MB of CSV data plus standard-library Python search scripts. No network or subprocess calls. Files are written only with `--persist` or `--preview`. |
 
-Run the UI/UX search from the project root by passing the script's path, e.g. `python -I -X utf8 .claude/skills/ui-ux-pro-max/scripts/search.py "touch target size mobile" --domain ux`. Third-party skills are development aids, not part of Brew Buddy. Decide whether to commit them or add them to .gitignore before sharing the repo.
+Run the UI/UX search from the project root by passing the script's path, e.g. `python -I -X utf8 .claude/skills/ui-ux-pro-max/scripts/search.py "touch target size mobile" --domain ux`. Third-party skills are development aids, not part of Brew Buddy.
+
+**Owner decision (2026-12-14).** Keep the three external skills installed locally and do not commit their source. `.gitignore` lists their three exact folders, so the four original brew-* skills stay tracked. To reproduce them, copy the folders above from the listed commits.
+
+### How they contributed
+
+| Skill | Used in | Contribution |
+| --- | --- | --- |
+| karpathy-guidelines | Phases 1 and 2 | Invoked in Claude Code at the start of Phase 1. Its rules shaped the work: state assumptions, make the smallest change that meets the requirement, touch only what the task needs, and turn each requirement into a check. Examples: `tools/smoke.py`'s argument parsing was cut back to one `--live` flag. Every review finding was fixed with a test that fails without the fix, and checked by mutation testing. |
+| frontend-design | Not yet | Reserved for the Phase 3 storefront (Part A). It has not influenced any code so far. |
+| ui-ux-pro-max | Not yet | Reserved for Phase 3: mobile layout, touch-target and accessibility lookups. It has not influenced any code so far. |
+
+The four brew-* skills have `disable-model-invocation: true`, so only you can run them. In Phases 1 and 2 their text was used as briefs for the review agents. Running them yourself is part of each owner checkpoint.

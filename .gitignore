@@ -14,3 +14,14 @@ Thumbs.db
 
 raw-runs/
 *.local.json
+
+# Third-party Claude Code skills: installed locally, never redistributed (docs/SKILLS.md).
+# Listed one by one so the four original brew-* skills stay tracked.
+.claude/skills/frontend-design/
+.claude/skills/karpathy-guidelines/
+.claude/skills/ui-ux-pro-max/
+
+# Raw, private or incomplete run output. Publish only reviewed copies under evidence/.
+results/
+results_baseline.json
+results_baseline_calls.txt
