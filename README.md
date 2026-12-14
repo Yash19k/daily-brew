@@ -41,9 +41,10 @@ Phase 3 • the storefront (Part A). Flask serves one Jinja template, [templates
   .venv\Scripts\python -X utf8 app.py        # http://127.0.0.1:5000/
   ```
   The built scripts are committed in `static/dist/`, so Node is not needed to run the site.
-- **Change the frontend.** Run `npm ci` and then `npm run build` in `frontend/`, or `npm run watch` while editing, and commit the rebuilt `static/dist/`.
+- **Change the frontend.** Run `npm ci` and then `npm run build` in `frontend/`, or `npm run watch` while editing, and commit the rebuilt `static/dist/`. The build writes a source fingerprint, and a test fails if `static/dist/` is older than `frontend/`.
+- **Without JavaScript.** The page shows a plain product summary with the same prices, ingredients, steps, FAQs and reviews.
 - **Offer demo.** To demo the offer at a chosen moment without editing live dates, set the labelled fixture clock, for example `$env:DAILY_BREW_NOW='2026-12-31T23:59:50+05:30'`. The page footer then says "Test fixture clock".
-- **Tests.** [test_storefront.py](test_storefront.py) covers the routes, prices, sections, escaping, the offer oracle, bad configs, KB consistency and the price-mutation check. It skips when Flask is not installed.
+- **Tests.** [test_storefront.py](test_storefront.py) covers the routes, prices, sections, escaping, the offer oracle, bad configs, KB consistency, the price-mutation check and bundle freshness. It skips when Flask is not installed.
 - **Evidence.** Screenshots and their limits are in [evidence/phase3/](evidence/phase3/README.md).
 
 Still to do: actual transcripts and measured results. Add the five-minute clean setup after testing it.

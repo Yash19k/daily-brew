@@ -116,9 +116,9 @@ Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - the held-out set;
 - the provider choice.
 
-Environment: Flask 3.1.3 is installed in `.venv` (`requirements.txt`, `constraints.txt`). Node is installed. `frontend/node_modules` is local and ignored. Edge and Chrome are installed, so headless screenshots work, but headless WebGL does not draw inside iframes (see `evidence/phase3/README.md`).
+Environment: Flask 3.1.3 is installed in `.venv` (`requirements.txt`, `constraints.txt`). Node is installed. `frontend/node_modules` is local and ignored. Edge and Chrome are installed, so headless screenshots work, and DevTools-protocol mobile emulation renders the 3D bottle at 375 px (see `evidence/phase3/README.md`).
 
-Storefront limitations (ADR-052): the page needs JavaScript (there is a `<noscript>` summary); the 3D bottle at 375 px and the music button have not been checked on a physical phone; the quantity stepper totals packs but there is no cart; changing the frontend needs `npm run build` and a commit of `static/dist/`.
+Storefront limitations (ADR-052): without JavaScript the page shows a styled `<noscript>` product summary instead of the 3D design; nothing has been checked on a physical phone or with a screen reader; the quantity stepper totals packs but there is no cart. Changing `frontend/` needs `npm run build` and a commit of `static/dist/`; `test_storefront.py` fails on a stale bundle (build fingerprint in `static/dist/build-stamp.json`). Browser checks are listed in `evidence/phase3/README.md`.
 
 ## 6. Installed skills and how to use them
 

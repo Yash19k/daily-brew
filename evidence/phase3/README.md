@@ -5,11 +5,15 @@ Captured on 2026-12-14 with headless Microsoft Edge against `python -X utf8 app.
 | File | How it was captured | What it shows |
 | --- | --- | --- |
 | `*-1440x900-first-screen.png` | Direct 1440 × 900 window | Desktop hero with the 3D bottle, offer banner, flavour switch and price |
-| `*-500x900-first-screen.png` | Direct 500 × 900 window | Narrow (mobile-layout) hero with the 3D bottle |
-| `*-375x812-first-screen.png` | 375 × 812 iframe | Exact 375 px layout: flavour, pack size and price above the fold |
+| `*-375x812-first-screen.png` | DevTools-protocol mobile emulation, 375 × 812 at 2× with touch | Phone hero with the 3D bottle; flavour, pack size and price above the fold |
+| `hazelnut-375-no-javascript.png` | The same emulation with scripts disabled | The `<noscript>` product summary |
 
-Limitations, observed rather than assumed:
-- Headless Edge cannot draw WebGL inside an iframe, at any width, so the 375 px iframe captures show the hero without the 3D bottle. The same page in a direct window (500 and 1440 px) does draw it. The 375 px bottle has not been seen on a physical phone.
-- Headless Edge will not make a window narrower than about 500 px, which is why the direct captures are 500 px wide.
-- Horizontal overflow was measured, not eyeballed: at 375 and 320 px the document `scrollWidth` equals the viewport width for both products.
-- Offer transitions were checked with the labelled fixture clock (`DAILY_BREW_NOW`): hidden → shown at 2026-12-01 00:00 +05:30, and removed at 2027-01-01 00:00 +05:30.
+Checks made in the browser, observed rather than assumed:
+- **Overflow.** At 375 px both products have document `scrollWidth` 375, so there is no sideways scroll. At 320 px the scroll width also equals the viewport.
+- **Console.** No errors or warnings on either product at 375 or 1440 px.
+- **Offer.** With the labelled fixture clock (`DAILY_BREW_NOW`), the banner goes from hidden to shown at 2026-12-01 00:00 +05:30, and is removed at 2027-01-01 00:00 +05:30.
+- **Flavour switch.** Clicking Hazelnut changes the URL to `/products/hazelnut`, the title, the price to ₹594 and the saving to ₹66.
+- **Keyboard.** Sixteen real Tab presses visit the skip link, wordmark, four nav links, the music button, View 6-pack, both flavour buttons, Scroll to explore, the rotate handle, the pack's flavour buttons, the quantity stepper and Explore ingredients, in that order. Each has a visible 3 px outline. The buttons are at least 44 px tall.
+- **Music.** After a tap the audio context is `running` and notes are scheduled (24 oscillators in 2.5 s). Tapping a flavour adds notes, and tapping again suspends the context. Nobody has listened to the sound itself.
+
+Not checked: a physical phone, screen readers, and text zoom.

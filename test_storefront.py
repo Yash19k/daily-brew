@@ -1,4 +1,5 @@
 """Offline storefront tests (Part A). Skipped when Flask is not installed."""
+import hashlib
 import json
 import re
 import shutil
@@ -60,9 +61,18 @@ class Routes(unittest.TestCase):
             self.assertEqual([x['id'] for x in data['products']], ['classic', 'hazelnut'])
             self.assertEqual(item(html, slug), storefront.page_product(p))
 
-    def test_built_assets_exist(self):
+    def test_built_assets_exist_and_match_the_sources(self):
         for name in ('app.js', 'app.css', 'sun.svg'):
             self.assertTrue((ROOT / 'static/dist' / name).is_file(), f'run npm run build in frontend/ ({name})')
+        # Mirrors sourceHash() in frontend/vite.config.js: a stale bundle fails here.
+        front = ROOT / 'frontend'
+        files = ['package-lock.json', 'vite.config.js'] + [
+            p.relative_to(front).as_posix() for d in ('src', 'public') for p in (front / d).rglob('*') if p.is_file()]
+        digest = hashlib.sha256()
+        for path in sorted(files):
+            digest.update((path + '\n' + (front / path).read_text(encoding='utf-8').replace('\r', '') + '\n').encode())
+        stamp = json.loads((ROOT / 'static/dist/build-stamp.json').read_text(encoding='utf-8'))
+        self.assertEqual(stamp['sources'], digest.hexdigest(), 'frontend/ changed: run npm run build and commit static/dist/')
 
 
 @unittest.skipIf(storefront is None, 'Flask not installed')
@@ -75,7 +85,7 @@ class Content(unittest.TestCase):
             x = item(html, slug)
             self.assertEqual((x['price'], x['mrp'], x['savings'], x['perBottle']), (price, mrp, saving, unit))
             for value in shown:  # the no-script fallback shows the same numbers
-                self.assertIn(value, html.split('<noscript>')[1])
+                self.assertIn(value, html.split('<article class="noscript">')[1])
 
     def test_required_sections(self):
         for slug, p in catalog.products().items():
@@ -186,7 +196,7 @@ class Consistency(unittest.TestCase):
             after = {slug: item(page(slug, root=root)[1], slug) for slug in catalog.SLOTS}
             self.assertEqual(before['classic'], after['classic'])
             self.assertEqual((after['hazelnut']['price'], after['hazelnut']['perBottle']), (600, '100'))
-            self.assertIn('₹600', page('hazelnut', root=root)[1].split('<noscript>')[1])
+            self.assertIn('₹600', page('hazelnut', root=root)[1].split('<article class="noscript">')[1])
             self.assertEqual(kb_before['kb-016'], (root / 'kb/kb-016.json').read_text(encoding='utf-8'))
             self.assertIn('Pack price ₹600', (root / 'kb/kb-017.json').read_text(encoding='utf-8'))
 

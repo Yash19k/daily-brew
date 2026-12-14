@@ -9,6 +9,19 @@
   <link rel="icon" href="{{ url_for('static', filename='dist/sun.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
   <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
+  <noscript><style>
+    /* Without JavaScript the 3D shell stays empty, so show the plain product summary instead. */
+    .skip, #top, #footer { display: none !important; }
+    .noscript { max-width: 40rem; margin: 0 auto; padding: 32px 20px 48px; font: 17px/1.6 "DM Sans Variable", system-ui, sans-serif; color: #261610; }
+    .noscript, .noscript * { position: static !important; transform: none !important; inset: auto !important; }
+    .noscript h1 { font: 700 2rem/1.15 "Fraunces Variable", Georgia, serif; margin: 0 0 12px; letter-spacing: 0; }
+    .noscript ul, .noscript ol { padding-left: 1.25rem; }
+    .noscript blockquote { margin: 0 0 16px; }
+    .noscript h2 { font: 600 1.25rem/1.3 "Fraunces Variable", Georgia, serif; margin: 28px 0 8px; }
+    .noscript .np-price { font-size: 1.15rem; }
+    .noscript summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+    .noscript a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 16px; color: #C54A21; }
+  </style></noscript>
 </head>
 <body data-flavour="{{ p.slug }}">
   <a class="skip" href="#product">Skip to product details</a>
@@ -33,14 +46,19 @@
     <article class="noscript">
       <h1>{{ p.name }}</h1>
       <p>{{ p.description }}</p>
-      <p>Pack price {{ price.price }}, MRP <s>{{ price.mrp }}</s>, {{ price.unit }} per bottle, you save {{ price.saving }}.</p>
+      <p class="np-price"><strong>{{ price.price }}</strong> MRP <s>{{ price.mrp }}</s>. {{ price.unit }} per bottle, you save {{ price.saving }}.</p>
       {% if offer and offer.active %}<p>Flat {{ offer.percent }}% off with code {{ offer.code }}. Ends {{ offer.ends }}.</p>{% endif %}
+      <h2>Why you'll like it</h2>
+      <ul>{% for benefit in p.benefits %}<li><strong>{{ benefit.title }}.</strong> {{ benefit.text }}</li>{% endfor %}</ul>
       <h2>Ingredients</h2>
       <ul>{% for item in p.ingredients %}<li>{{ item }}</li>{% endfor %}</ul>
       <h2>How to serve</h2>
       <ol>{% for step in p.serving_steps %}<li>{{ step.title }}: {{ step.text }}</li>{% endfor %}</ol>
       <h2>FAQs</h2>
       {% for faq in p.faqs %}<details><summary>{{ faq.question }}</summary><p>{{ faq.answer }}</p></details>{% endfor %}
+      <h2>Reviews</h2>
+      <p><em>{{ p.reviews_label }}</em></p>
+      {% for review in p.reviews %}<blockquote><p>“{{ review.text }}”</p><footer>{{ review.name }}, {{ review.city }}</footer></blockquote>{% endfor %}
       <p>{% for item in products %}<a href="{{ url_for('product', slug=item.slug) }}">{{ item.flavour }}</a> {% endfor %}</p>
     </article>
   </noscript>
