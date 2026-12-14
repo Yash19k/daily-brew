@@ -20,6 +20,8 @@ def describe(question, top=4):
     lines = [f"  route={decided['route']} evidence={decided['evidence']}"
              f" health={found.get('health', [])} tracking={found.get('tracking', False)}"
              f" order_id={'given' if found.get('order_id') else None}"]
+    if decided['factual']:  # only model routes: the exact redacted text that would be sent with the evidence
+        lines.append(f"  sent={decided['factual']!r}")
     if chosen:
         lines.append(f"  terms={chosen['query_terms']} products={chosen['entity_terms']}"
                      f" corrections={chosen['corrections']} supported={chosen['supported']}"

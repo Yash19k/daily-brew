@@ -183,16 +183,41 @@ def is_order_context(clause):
 
 # ---------------------------------------------------------------- identifiers and redaction
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*")              # also "name@gmail" without a domain ending
+# Disguised addresses: "john dot doe at gmail dot com", "priya[at]example[dot]com", "ravi @ mail . co . in".
+# A plain full stop counts only when tight ("gmail.com") or spaced on both sides, so "at home. In" is no email.
+# "at the rate" is a common Indian way of saying @. A tight full stop needs a lower-case ending ("night.In").
+_AT_WORD = r"at(?:\s+the\s+rate(?:\s+of)?)?"
+_OB_AT = rf"(?:\s*[(\[{{<]\s*(?:{_AT_WORD}|@)\s*[)\]}}>]\s*|\s*@\s*|\s+{_AT_WORD}\s+)"
+_OB_DOT_WORD = r"(?:\s*[(\[{<]\s*(?:dot|\.)\s*[)\]}>]\s*|\s+\.\s+|\s+dot\s+)"
+_OB_DOT = rf"(?:{_OB_DOT_WORD}|\.)"
+_TLD = r"(?:com|net|org|edu|gov|info|biz|dev|app|xyz|in|co|io|me|ai|uk|us)"
+_OB_EMAIL = re.compile(rf"[\w%+-]+(?:{_OB_DOT}[\w%+-]+)*{_OB_AT}[\w-]+(?:{_OB_DOT}[\w-]+)*"  # greedy: all of .co.in
+                       rf"(?:{_OB_DOT_WORD}{_TLD}|\.(?-i:{_TLD}))\b", re.I)
 _PHONE = re.compile(r"(?<![\w+])\+?\(?\d(?:[\s().-]{0,2}\d){9,}(?!\w)")  # 10+ digits: +91 98765 43210, (987) 654-3210
 _NAME = re.compile(r"\b(?:my\s+name\s+is|my\s+name's|mera\s+naam)\s+([^,.?!;]+?)(?=\s*(?:[,.?!;]|\b(?:hai|and|aur)\b|$))",
                    re.I)
 # A street address carries a number; "my address is wrong" and "I live in Pune" are not redacted.
-_ADDRESS = re.compile(r"\b(?:i\s+live\s+(?:at|in)|(?:my\s+)?(?:new\s+)?address\s+(?:is|to))\s+(?=[^.?!;]*\d)([^.?!;]+)", re.I)
+# The address stops before a following question ("I live in Koramangala 5th block, how long...?").
+_ADDRESS = re.compile(r"\b(?:i\s+live\s+(?:at|in)|(?:my\s+)?(?:new\s+)?address\s+(?:is|to))\s+(?=[^.?!;]*\d)"
+                      r"([^.?!;]+?)(?=\s*(?:[.?!;]|,\s*(?:how|what|when|where|which|why|can|could|do|does|is|are|will"
+                      r"|would|kya|kab|kitn\w*)\b|$))", re.I)
+# A self-introduction or sign-off with a capitalised name: "I'm Priya Sharma.", "This is Rahul from Pune",
+# "Main Rahul bol raha hoon", "Thanks, Ankit Verma". Case-sensitive on the name; lower-case names are missed.
+_NOT_NAMES = {'Classic', 'Hazelnut', 'Daily', 'Brew', 'Cold', 'Instant', 'Coffee', 'Not', 'Sorry', 'Sure', 'Just',
+              'Also', 'Very', 'Really', 'Here', 'Back', 'New', 'Ok', 'Okay', 'Fine', 'Good', 'Happy', 'Looking'}
+_CAPS = r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)"
+_INTRO = re.compile(r"\b(?:[Ii]'?m|[Ii]\s+am|[Tt]his\s+is|[Mm]yself|[Mm]ain)\s+" + _CAPS +
+                    r"(?=\s*(?:[,.!?;]|$|\s(?:from|here|bol|and|aur|hoon|hun|hu)\b))"
+                    r"|\b(?:[Tt]hanks|[Tt]hank\s+you|[Rr]egards|[Cc]heers)\s*[,!.-]*\s*" + _CAPS + r"\s*[.!]?\s*$")
 _LABELLED = re.compile(r"(?:#|\border\b(?:\s*(?:no\.?|num(?:ber)?|id|#))?(?:\s+is)?\s*[:#-]?)\s*([a-z0-9][a-z0-9-]*)",
                        re.I)
 _DIGITS = re.compile(r"(?<![\w@.+#-])\d{4,}(?![\w@-]|[.,]\d)")
 _CODE = re.compile(r"(?<![\w@.+#/-])[a-z]{1,6}[-_/]?\d{4,}[\w/-]*(?![\w@])", re.I)   # A-77310, DB_99812, ORD/2024/5531
 _TOKEN = re.compile(r"(?<![\w@.+#/-])(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){4})[a-z0-9]{8,}(?![\w@])", re.I)  # 1Z999AA1012345
+# Digit groups split by single spaces or hyphens: "4 4 7 1 2", "987 654 321", "2024 5531". See _spaced_id.
+_SPACED = re.compile(r"(?<![\w.,/-])\d{1,5}(?:[ -]\d{1,5})+(?![\w/-]|[.,]\d)")
+_DATE = re.compile(r"\d{1,2}-\d{1,2}-\d{2,4}|\d{4}-\d{1,2}-\d{1,2}")
+_ORDER_LABEL = re.compile(r"(?:#|\border\b(?:\s*(?:no\.?|num(?:ber)?|id|#))?(?:\s+is)?)\s*[:#-]?\s*$", re.I)
 # A number right after these words is a payment, card or parcel reference, not an order number to echo.
 _NOT_ORDER = re.compile(r"\b(?:card|ending|upi|ref|reference|transaction|txn|utr|awb|account|a/c|tracking|invoice)\b"
                         r"(?:\s+(?:no\.?|number|id|is|in|with))*\s*[:#-]?\s*$", re.I)
@@ -208,6 +233,23 @@ def _is_quantity(text, start, end):
                 or re.fullmatch(r"\d+(?:ml|l|ltr|mg|g|gm|kg|pack|pcs)", text[start:end], re.I))
 
 
+def _spaced_id(text, m):
+    """True if a _SPACED match is an identifier typed with gaps: 5+ digits, or 4+ single digits.
+    Ranges ("12-16 hours"), quantities, prices and dates ("14-12-2026") are not."""
+    groups = re.split(r"[ -]", m.group())
+    digits = sum(map(len, groups))
+    if _DATE.fullmatch(m.group()) or _is_quantity(text, m.start(), m.end()):
+        return False
+    if digits >= 4 and _ORDER_LABEL.search(text[:m.start()]):   # "order 44 71"
+        return True
+    numbers = [int(g) for g in groups]
+    if len(groups) == 2 and '-' in m.group() and numbers[0] < numbers[1]:    # a range: "100-150 people"
+        return False
+    if len(groups[-1]) == 4 and 1900 <= numbers[-1] <= 2099 and numbers[-2] <= 31:   # "Dec 10 2026"
+        return False
+    return digits >= 5 or (digits >= 4 and all(len(g) == 1 for g in groups))
+
+
 def _order_spans(text):
     """Sorted (start, end) spans of clearly supplied order identifiers; years and quantities are skipped."""
     spans = []
@@ -220,6 +262,9 @@ def _order_spans(text):
         end = m.start() + len(m.group().rstrip('-'))
         if not (any(s <= m.start() < e for s, e in spans) or _is_quantity(text, m.start(), end)):
             spans.append((m.start(), end))
+    for m in _SPACED.finditer(text):   # before single numbers, so "2024 5531" is one identifier, not a year plus one
+        if _spaced_id(text, m) and not any(s < m.end() and m.start() < e for s, e in spans):
+            spans.append(m.span())
     for m in _DIGITS.finditer(text):
         year = len(m.group()) == 4 and 1900 <= int(m.group()) <= 2099
         inside = any(s <= m.start() < e for s, e in spans)
@@ -228,10 +273,19 @@ def _order_spans(text):
     return sorted(spans)
 
 
+def _intro_name(m):
+    """Replace the name in an _INTRO match, unless its first word is a product or a common non-name."""
+    group = 1 if m.group(1) else 2
+    if m.group(group).split()[0] in _NOT_NAMES:
+        return m.group()
+    return m.group()[:m.start(group) - m.start()] + NAME_TAG + m.group()[m.end(group) - m.start():]
+
+
 def _redact_contacts(text):
     """Replace email addresses, phone numbers, a self-stated name and a street address with placeholders."""
-    text = _PHONE.sub(PHONE_TAG, _EMAIL.sub(EMAIL_TAG, text))
+    text = _PHONE.sub(PHONE_TAG, _EMAIL.sub(EMAIL_TAG, _OB_EMAIL.sub(EMAIL_TAG, text)))
     text = _NAME.sub(lambda m: m.group()[:m.start(1) - m.start()] + NAME_TAG, text)
+    text = _INTRO.sub(_intro_name, text)
     return _ADDRESS.sub(lambda m: m.group()[:m.start(1) - m.start()] + ADDRESS_TAG, text)
 
 
@@ -255,6 +309,30 @@ def redact(text):
         start -= text[start - 1:start] == '#'          # "#4471" becomes "[order number]", not "#[order number]"
         text = text[:start] + tag + text[end:]
     return text
+
+
+# What redaction may have missed. Any cue keeps the text on this machine: no model call.
+_LEFTOVER = (
+    ('at sign', re.compile(r"@(?!\s*(?:rs\.?|₹|inr)?\s*\d)", re.I)),     # "6-pack @ 499" is a price
+    ('disguised email', re.compile(r"[(\[{<]\s*(?:at|dot)\s*[)\]}>]|\bat\s+[\w-]+\s+dot\b|\bdot\s+(?:com|net|org|in|co)\b"
+                                   r"|\b[\w.+-]+\s+at(?:\s+the\s+rate(?:\s+of)?)?\s+(?:gmail|googlemail|yahoo|hotmail"
+                                   r"|outlook|rediffmail|icloud|proton\s*mail)\b", re.I)),
+    # A labelled value that looks like a handle: letters with digits, or a dot or underscore inside ("priya.k").
+    ('contact detail', re.compile(r"\b(?:e-?mail|g?mail|phone|mobile|cell|whatsapp|contact)\s*(?:id|address|no\.?|number)?"
+                                  r"\s*(?:is|:|=|-)\s*(?!\[)(?=[\w.+-]*[a-z][\w.+-]*\d|[\w.+-]*\d[\w.+-]*[a-z]"
+                                  r"|[\w+-]*[a-z][._][a-z0-9]|\S+\s+(?:at|dot)\b)", re.I)),
+    ('spelled-out number', re.compile(r"(?:\b(?:zero|one|two|three|four|five|six|seven|eight|nine|shunya|ek|do|teen"
+                                      r"|chaar|char|paanch|panch|chhe|chheh|saat|aath|nau)\b[\s,-]*){4,}", re.I)),
+    ('street address', re.compile(r"\b(?:flat|house|plot|door|h\.?\s*no)\.?\s*(?:no\.?\s*)?[#:-]?\s*\d"
+                                  r"|\b\d+(?:st|nd|rd|th|[a-z])?,?\s+(?:[a-z]+\s+){0,3}?(?:street|road|lane|nagar|block|sector"
+                                  r"|marg|colony|apartments?|society|layout|cross)\b", re.I)),
+)
+
+
+def leftover_personal(text):
+    """Names of the personal-detail cues still in already redacted text; empty when none is found."""
+    text = unicodedata.normalize('NFKC', text or '')   # a full-width ＠ becomes @
+    return [name for name, pattern in _LEFTOVER if pattern.search(text)]
 
 
 # ---------------------------------------------------------------- one question
@@ -298,7 +376,13 @@ def unsupported_reply():
 
 
 def clarify_reply(kind, options=None):
-    """A clarifying question: kind 'length', 'no_content' or 'product' (options are flavour names)."""
+    """A clarifying reply: kind 'length', 'no_content', 'product' (options are flavour names), 'strength' or
+    'personal' (redaction could not confidently remove a personal detail, so nothing was sent)."""
+    if kind == 'strength':
+        return "Do you mean caffeine content or the strength of the flavour?"
+    if kind == 'personal':
+        return ("Your message seems to include personal details, such as an email address or phone number. "
+                "To keep them private I can't use it. Please ask again without them.")
     if kind == 'length':
         return f"Please ask a question between 1 and {MAX_CHARS} characters long."
     if kind == 'no_content':

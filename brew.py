@@ -44,8 +44,16 @@ def plan(question, root=ROOT):
         if not chosen['has_content']:
             return result | dict(route='clarify', reply=routing.clarify_reply('no_content'))
         return result | dict(route='unsupported', reply=routing.unsupported_reply())
+    # Local replies instead of a model call: an unclear product or strength, or personal details that
+    # redaction could not confidently remove (those must never leave this machine).
+    ask = None
     if chosen['ambiguous_product']:
         ask = routing.clarify_reply('product', [p['flavour'] for p in products])
+    elif chosen['ambiguous_strength']:
+        ask = routing.clarify_reply('strength')
+    elif routing.leftover_personal(factual):
+        ask = routing.clarify_reply('personal')
+    if ask:
         if found['tracking']:
             return result | dict(route='tracking', reply=handoff + '\n\n' + ask)
         return result | dict(route='clarify', reply=ask)

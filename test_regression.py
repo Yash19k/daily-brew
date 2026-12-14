@@ -35,7 +35,8 @@ PHRASES = (COLD, BEANS, RECIPE, FILTER, CAFFEINE, DILUTION, HEALTH, GRIND, TIMEL
 FROZEN_PLAN = {
     1: ('retrieval', [COLD]), 2: ('retrieval', [COLD, BEANS]), 3: ('retrieval', [RECIPE, FILTER]),
     4: ('retrieval', [CAFFEINE]), 5: ('health', []), 6: ('health', []), 7: ('unsupported', []),
-    8: ('tracking', []), 9: ('retrieval', [COLD]), 10: ('retrieval', [TIMELINE, ADDRESS]),
+    # Q10: the address entry was sent beside the timeline until the owner's 2026-12-14 closeout decision.
+    8: ('tracking', []), 9: ('retrieval', [COLD]), 10: ('retrieval', [TIMELINE]),
     11: ('unsupported', []), 12: ('retrieval', [CLASSIC]), 13: ('retrieval', [HAZELNUT]),
     14: ('retrieval', [BANNER, APPLY]), 15: ('retrieval', [CAFFEINE, COLD]),
 }
@@ -117,7 +118,72 @@ IDENTIFIERS = [  # (question, identifiers that must never reach the provider)
     ('ph 9988776655 - what are the hazelnut ingredients?', ['9988776655']),
     ('My order 77310 is late, also how long does an opened bottle last?', ['77310']),
 ]
-DEV = NEGATIVE + AMBIGUOUS + SPELLING + NOT_HEALTH + MIXED + RANKING
+# Phase 2 closeout (owner decisions and review findings, 2026-12-14). Development cases, not held out.
+TIMELINE_ONLY = [  # ordinary delivery-time questions: the address-change entry is not sent
+    case('How long does delivery take?', 'retrieval', TIMELINE, never=(ADDRESS,)),
+    case('How many days until my parcel is dispatched and delivered?', 'retrieval', TIMELINE, never=(ADDRESS,)),
+    case('Shipping kitne din mein hoti hai?', 'retrieval', TIMELINE, never=(ADDRESS,)),
+]
+ADDRESS_RELEVANT = [  # an address change is asked: the entry is sent
+    case('I typed the wrong address, can I fix it?', 'retrieval', ADDRESS),
+    case('Can I change my delivery address after the order ships?', 'retrieval', also=(ADDRESS, TIMELINE)),
+    case('Can you deliver to my office instead?', 'retrieval', also=(ADDRESS,)),
+    case('Delivery ka pata badalna hai', 'retrieval', also=(ADDRESS,)),
+    case('I moved to a new flat, can you deliver there?', 'retrieval', also=(ADDRESS,)),  # review: no cue word
+]
+OFFER_VALIDITY = [  # expiry words next to an offer ask whether it is current, not about freshness
+    case('What is the last date to use the coupon?', 'retrieval', BANNER, never=(COLD,)),
+    case('When does the discount code expire?', 'retrieval', BANNER, never=(COLD,)),
+    case('Is the promo still valid?', 'retrieval', also=(BANNER,), never=(COLD,)),
+    case('Till when is this offer valid?', 'retrieval', BANNER, never=(COLD,)),
+    case('How long does an opened bottle last?', 'retrieval', COLD, never=(BANNER,)),   # no offer: freshness
+    case('Do expired coupons still work at checkout?', 'retrieval', also=(BANNER,), never=(COLD,)),
+    case('Is the cold brew still fresh after the offer date?', 'retrieval', also=(COLD,)),  # review: freshness kept
+]
+STRENGTH = [  # a strength comparison naming neither caffeine nor taste is clarified, not guessed
+    case('Is cold brew stronger than instant?', 'clarify'),
+    case('Which is stronger, Classic or Hazelnut?', 'clarify'),
+    case('Cold brew vs instant, which one is stronger?', 'clarify'),
+    case('Does cold brew have more caffeine than instant?', 'retrieval', CAFFEINE),
+    case('Is cold brew stronger in caffeine than instant?', 'retrieval', CAFFEINE),
+    case('How do I make my instant coffee stronger?', 'retrieval', also=(INSTANT,)),  # not a comparison
+    case('Classic zyada strong hai ya Hazelnut?', 'clarify'),            # review: Hinglish comparison
+    case('Cold brew instant se zyada strong hai?', 'clarify'),
+    case('Is cold brew stronger in flavour than instant?', 'retrieval'),  # review: taste named, no question back
+    case('Which tastes stronger, Classic or Hazelnut?', 'retrieval'),
+]
+UNCERTAIN = [  # no KB evidence: a local "I don't have that information" reply is the valid answer
+    case('Can I freeze cold brew?', 'unsupported'),
+    case('Is it okay to freeze the bottles for later?', 'unsupported'),
+]
+WITHHELD = [  # personal details redaction cannot confidently remove: answered locally, nothing sent
+    case('My email is rahul at gmail, what is the Classic price?', 'clarify'),
+    case('My order number is four four seven one, how long does shipping take?', 'clarify'),
+    case('my gmail id is priya.k1995, how long does delivery take?', 'clarify'),
+    case('Gmail: rahul_sharma90, what is the Hazelnut price?', 'clarify'),
+    case('Send it to rahul.sharma at the rate gmail, what is the Classic price?', 'clarify'),
+    case('Deliver to Flat 302, how long does delivery take?', 'clarify'),
+    case('Can you deliver to 42 Park Street, Kolkata?', 'clarify'),
+    case('Mera number ek do teen chaar paanch hai, delivery kab hogi?', 'clarify'),
+]
+NOT_WITHHELD = [  # ordinary words near those cues still reach the model
+    case('Where do I find the order number? I searched my gmail.', 'retrieval', ORDER_NO),
+    case('I will be at home. In the evening can you deliver?', 'retrieval', also=(TIMELINE,)),
+    case('Is one or two bottles a pack?', 'retrieval'),
+    case('I got an email: 20% off on all cold brew packs, is that offer real?', 'retrieval'),
+    case('Is the 6-pack @ 499 still available?', 'retrieval'),
+    case('My phone is broken, how long does delivery take?', 'retrieval', also=(TIMELINE,)),
+]
+CLOSEOUT = TIMELINE_ONLY + ADDRESS_RELEVANT + OFFER_VALIDITY + STRENGTH + UNCERTAIN + WITHHELD + NOT_WITHHELD
+IDENTIFIERS += [  # disguised emails and identifiers typed with gaps
+    ('My email is john dot doe at gmail dot com. How long does delivery take?', ['john dot doe', 'gmail dot com']),
+    ('Write to priya[at]example[dot]com about how to store beans', ['priya', 'example[dot]com']),
+    ('mail: ravi @ mail . co . in - what is the Classic price?', ['ravi', 'mail . co']),
+    ('My order is 4 4 7 1 2, how long does delivery take?', ['4 4 7 1 2']),
+    ('Call me on 987 654 321 about the price of the Classic pack', ['987 654 321', '654']),
+    ('Order ID ORD 2024 5531, can I change the address?', ['2024 5531', '5531']),
+]
+DEV = NEGATIVE + AMBIGUOUS + SPELLING + NOT_HEALTH + MIXED + RANKING + CLOSEOUT
 
 
 # ---------------------------------------------------------------- helpers
@@ -395,6 +461,52 @@ class DevelopmentCaseTest(OfflineTest):
         """Fixed: retrieval.CONCEPTS: Hinglish "lagaye" (apply) is unmapped; the apply-code entry is dropped."""
         self.check([case('coupon kaise lagaye aur delivery kitne din mein hoti hai?', 'retrieval',
                          also=(APPLY, TIMELINE))])
+
+
+class CloseoutTest(OfflineTest):
+    """Phase 2 closeout, 2026-12-14: owner decisions and the fixes they asked for. Development cases, not held out."""
+
+    check = DevelopmentCaseTest.check
+
+    def test_address_entry_only_when_an_address_change_is_asked(self):
+        self.check(TIMELINE_ONLY + ADDRESS_RELEVANT)
+        texts = texts_by_id()
+        for c in TIMELINE_ONLY:
+            rows = {name_of(texts[r['id']]): r for r in brew.plan(c['question'])['selection']['candidates']}
+            self.assertEqual(rows[ADDRESS]['excluded'], 'address task not asked', c['question'])
+
+    def test_expiry_words_next_to_an_offer_mean_validity(self):
+        self.check(OFFER_VALIDITY)
+
+    def test_unclear_strength_comparison_asks_caffeine_or_flavour(self):
+        self.check(STRENGTH)
+        reply = brew.plan('Is cold brew stronger than instant?')['reply']
+        self.assertEqual(reply, routing.clarify_reply('strength'))
+        self.assertTrue('caffeine' in reply and 'flavour' in reply, reply)
+        mixed = brew.plan('Where is my order? Also is cold brew stronger than instant?')
+        self.assertEqual(mixed['route'], 'tracking')  # the handoff is kept, the comparison is clarified
+        self.assertTrue(mixed['reply'].startswith(routing.tracking_reply(None)))
+        self.assertTrue(mixed['reply'].endswith(routing.clarify_reply('strength')))
+
+    def test_unsupported_freezing_is_a_valid_uncertainty_reply(self):
+        self.check(UNCERTAIN)
+        for c in UNCERTAIN:
+            self.assertEqual(brew.plan(c['question'])['reply'], routing.unsupported_reply())
+
+    def test_personal_details_that_cannot_be_removed_are_never_sent(self):
+        sdk = self.fake_sdk(fake_response(fake_usage()))
+        self.check(WITHHELD + NOT_WITHHELD)
+        for c in WITHHELD:
+            with self.subTest(question=c['question']):
+                row = answer(c['question'])
+                self.assertEqual((row['route'], row['provider_calls'], row['answer']),
+                                 ('clarify', 0, routing.clarify_reply('personal')))
+        self.assertEqual(sdk.requests, [])
+        mixed = brew.plan("Where is my order? My email is rahul at gmail, what's the Classic price?")
+        self.assertEqual((mixed['route'], mixed['factual'], mixed['kb']), ('tracking', '', ''))
+        self.assertTrue(mixed['reply'].endswith(routing.clarify_reply('personal')))
+        kept = brew.plan('I will be at home. In the evening can you deliver?')
+        self.assertEqual(kept['factual'], 'I will be at home. In the evening can you deliver?')
 
 
 class SpendInvariantTest(OfflineTest):

@@ -291,6 +291,97 @@ class RedactTest(unittest.TestCase):
         self.assertEqual(routing.redact(''), '')
 
 
+class CloseoutRedactTest(unittest.TestCase):
+    """Phase 2 closeout, 2026-12-14: disguised emails, identifiers typed with gaps, and the leftover check."""
+
+    def test_disguised_emails(self):
+        cases = {"My email is john dot doe at gmail dot com. Ok?": "My email is [email]. Ok?",
+                 "write to priya[at]example[dot]com now": "write to [email] now",
+                 "mail ravi (at) mail (dot) co (dot) in": "mail [email]",
+                 "mail: ravi @ mail . co . in - ok": "mail: [email] - ok",
+                 "a.b at mail.example.co.in please": "[email] please",
+                 "JOHN AT GMAIL DOT COM": "[email]",
+                 "mail me at sam.k+1@example.co.in": "mail me at [email]"}   # a plain address keeps .co.in whole
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), expected)
+
+    def test_identifiers_typed_with_gaps(self):
+        cases = {"My order is 4 4 7 1 2, ok?": "My order is [order number], ok?",
+                 "order no 12 4471 late": "order no [order number] late",
+                 "Call me on 987 654 321 now": "Call me on [order number] now",
+                 "Order ID ORD 2024 5531, ok": "Order ID ORD [order number], ok",
+                 "it is 4-4-7-1 ok": "it is [order number] ok"}
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), expected)
+        self.assertEqual(routing.order_id("my order is 4 4 7 1 2"), '44712')
+
+    def test_ordinary_numbers_and_words_are_kept(self):
+        for text in ("I will be at home. In the evening, ok?", "Steep 12-16 hours", "Order dispatch on 14-12-2026?",
+                     "Is it ₹540 600 or less?", "2 or 3 bottles, 1 2 3 go", "Keep at 2 6 degrees",
+                     "Delivered at the office, dot the i", "150 200 mg each", "Is it 1:8?"):
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), text)
+
+    def test_leftover_personal_details(self):
+        cases = {"My email is rahul at gmail, ok?": ['disguised email', 'contact detail'],
+                 "write to me @ home": ['at sign'],
+                 "my gmail id is priya.k1995": ['contact detail'], "Gmail: rahul_sharma90": ['contact detail'],
+                 "email id = rahul at work": ['contact detail'],
+                 "rahul.sharma at the rate gmail": ['disguised email'],
+                 "number is four four seven one": ['spelled-out number'],
+                 "number ek do teen chaar paanch": ['spelled-out number'],
+                 "it's priya (at) work": ['disguised email'], "write to priya＠home": ['at sign'],
+                 "Deliver to Flat 302": ['street address'], "send to 42 Park Street": ['street address'],
+                 "H.No. 17, sector 4": ['street address']}
+        for text, cues in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(routing.leftover_personal(text), cues)
+        for text in ("Where do I find the order number? I searched my gmail.", "Keep it at home",
+                     "Is one or two bottles a pack?", "My phone is broken, where is my order?",
+                     "Email support about my order?", "My email is [email].", "Call [phone] please", '',
+                     "phone: 98-76", "Is the 6-pack @ 499 still available?", "@ ₹540?",
+                     "I got an email: 20% off on all cold brew packs", "Is a 2 bottle pack ok?",
+                     "Steep for 12 hours", "Do you deliver to Delhi?"):
+            with self.subTest(text=text):
+                self.assertEqual(routing.leftover_personal(text), [])
+
+    def test_review_findings_on_redaction(self):
+        """Independent privacy review, 2026-12-14: each leak or false match it reported."""
+        cases = {"mail me at rahul.sharma at the rate gmail.com": "mail me at [email]",
+                 "id: rahul(at the rate)gmail.com, price?": "id: [email], price?",
+                 "send to priya at startup.dev ok": "send to [email] ok",
+                 "Hi, I'm Priya Sharma. How long?": "Hi, I'm [name]. How long?",
+                 "This is Rahul from Pune, price?": "This is [name] from Pune, price?",
+                 "Main Rahul bol raha hoon": "Main [name] bol raha hoon",
+                 "How long does delivery take? Thanks, Ankit": "How long does delivery take? Thanks, [name]",
+                 "I live in Koramangala 5th block, how long does delivery take?":
+                     "I live in [address], how long does delivery take?",
+                 "I live at 12 MG Road, Bengaluru 560001": "I live at [address]"}
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), expected)
+        for text in ("It was delivered on 2026-12-01, ok?", "It was delivered on Dec 10 2026, is it fresh?",
+                     "Bulk orders for 100-150 people?", "I usually drink it at night.In the morning?",
+                     "I'm Sure it is fine.", "I'm looking for the Classic", "I am Hazelnut fan, price?",
+                     "This is Classic, right?", "Thanks, ok"):
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), text)
+        self.assertFalse(routing.detect("It was delivered on 2026-12-01, how long can I keep it?")['tracking'])
+
+    def test_new_clarify_replies(self):
+        self.assertIn('caffeine content or the strength of the flavour', routing.clarify_reply('strength'))
+        self.assertIn('personal details', routing.clarify_reply('personal'))
+
+    def test_redaction_stays_fast_on_long_adversarial_input(self):
+        import time
+        for text in ('a dot ' * 80 + 'b', 'x.' * 240 + '@', '1 ' * 240, 'a at b dot ' * 45):
+            start = time.perf_counter()
+            routing.redact(text[:500]), routing.leftover_personal(text[:500])
+            self.assertLess(time.perf_counter() - start, 0.5, text[:30])
+
+
 class DetectTest(unittest.TestCase):
     def test_mixed_health_and_tracking(self):
         result = routing.detect("I'm breastfeeding, and my order #7781 still hasn't arrived")

@@ -6,6 +6,8 @@ other-product-type entries, then keep entries near the top score. Entry IDs and 
 only the last tie-break; every rule here comes from general vocabulary, the KB and products/.
 The concept table is also the curated domain vocabulary: an entry matched only by a unit word,
 or only by one KB word outside the table (such as "team" from "support team"), is not evidence.
+Three small rules sit beside the table rather than growing it: task entries (TASKS), offer
+validity (OFFER_TIME) and the strength-comparison clarification (strength_unclear).
 """
 import difflib
 import json
@@ -95,6 +97,23 @@ SIGNALS = {
 }
 ATTRIBUTES = {'price': ('price_inr', 'mrp_inr'), 'ingredient': ('ingredients',),
               'ml': ('unit_ml',), 'pack': ('pack_count',)}
+# Task entries (owner decision, 2026-12-14). An entry containing the task term describes a separate customer
+# task: changing a delivery address. A question that asks how long something takes (the duration answer type)
+# is a delivery-time question, and gets the timeline without that entry unless it names a cue. Other delivery
+# questions ("can you deliver to my office?") keep it. Identified by content, never by ID. 'change' is the
+# concept (update, modify, wrong, fix, edit, badalna).
+TASKS = {'address': ('address', 'change', 'instead')}
+# In a question about an offer, expiry and validity words ask whether the offer is still current, not how
+# long a product stays fresh ("last date to use the coupon"). Not when a product type or a freshness-only
+# word is named ("discount wali bottle kitne din chalegi?"). Query side only; the KB is unchanged.
+OFFER_TIME = {'finish', 'valid', 'validity', 'invalid', 'till', 'date'}
+FRESH_ONLY = {'fresh', 'spoil', 'spoiled', 'shelf', 'stale', 'lasting', 'chalega', 'chalegi', 'tikega', 'tikegi',
+              'kharab'}
+# A strength comparison that names neither caffeine nor taste is ambiguous: ask which one is meant.
+# "flavour" usually names the product here ("which flavour is stronger?"), so only "in flavour" is a taste cue.
+COMPARES = r'\b(?:than|vs|versus|compar\w*|differen\w*|between|se\s+(?:zyada|jyada))\b'
+TASTE = {'taste', 'tasting', 'bitter', 'bold', 'intense', 'smooth', 'smoother', 'rich', 'richer'}
+TASTE_PHRASE = r'\b(?:in|by)\s+(?:the\s+)?(?:flavou?r|taste)\b'
 
 
 def load_entries(root=ROOT):
@@ -198,6 +217,9 @@ def read_query(text, index):
                 word = concept(match)
         if word and word not in found:
             found.append(word)
+    raw = {stem(t) for t in tokens(text)}
+    if 'offer' in found and OFFER_TIME & set(found) and not (set(found) & set(TYPES) or raw & FRESH_ONLY):
+        found = [w for w in found if w != 'finish'] + ([] if 'current' in found else ['current'])
     return found, fixes
 
 
@@ -224,8 +246,10 @@ def exclusion(entry_id, flavours, types, index):
     return None
 
 
-def rank(words, kinds, flavours, types, index):
-    """Every entry sharing a term with the query, scored and ordered by (-score, -coverage, id)."""
+def rank(words, kinds, flavours, types, index, asked=None):
+    """Every entry sharing a term with the query, scored and ordered by (-score, -coverage, id).
+    asked: the whole question's answer types, for the task rule (default: kinds)."""
+    asked = kinds if asked is None else asked
     asks_content = any(w not in index['entities'] for w in words)
     rows = []
     for entry_id, doc in index['docs'].items():
@@ -244,6 +268,10 @@ def rank(words, kinds, flavours, types, index):
             reason = 'time word only'
         elif not reason and len(content) == 1 and content[0] not in CONCEPTS and topical == matched:
             reason = 'one incidental word only'   # e.g. "team" from "support team": no curated concept, no product
+        task = next((t for t, cues in TASKS.items()
+                     if t in doc and 'duration' in asked and not set(cues) & set(words)), None)
+        if not reason and task:
+            reason = f'{task} task not asked'
         rows.append({'id': entry_id, 'score': weight + SIGNAL_BONUS * len(signals),
                      'matched': matched, 'signals': signals, 'excluded': reason,
                      'coverage': weight / index['coverage_total'][entry_id]})
@@ -251,15 +279,23 @@ def rank(words, kinds, flavours, types, index):
     return [dict(r, score=round(r['score'], 3), coverage=round(r['coverage'], 3)) for r in rows]
 
 
-def best_for_clause(clause, flavours, types, index, inherited=()):
+def best_for_clause(clause, flavours, types, index, inherited=(), asked=None):
     """The top qualifying entry for one clause. A clause naming no flavour or type inherits the question's;
     a clause naming only products ("and instant coffee?") inherits the question's other words."""
     words, _ = read_query(clause, index)
     if words and all(w in index['entities'] for w in words):
         words += [w for w in inherited if w not in words]
     named, named_types = context(words, index)
-    rows = rank(words, wanted(clause, words), named or flavours, named_types or types, index)
+    rows = rank(words, wanted(clause, words), named or flavours, named_types or types, index, asked)
     return next((r['id'] for r in rows if not r['excluded']), None)
+
+
+def strength_unclear(question, words, flavours, types):
+    """True for a strength comparison that names neither caffeine nor taste ("Is cold brew stronger than instant?")."""
+    if 'strength' not in words or 'caffeine' in words or TASTE & {stem(t) for t in tokens(question)} \
+            or re.search(TASTE_PHRASE, clean(question)):
+        return False
+    return bool(re.search(COMPARES, clean(question))) or len(flavours) > 1 or len(types) > 1
 
 
 def select(question, entries, products, clauses=None):
@@ -267,11 +303,13 @@ def select(question, entries, products, clauses=None):
     index = build_index(entries, products)
     words, fixes = read_query(question, index)
     flavours, types = context(words, index)
-    rows = rank(words, wanted(question, words), flavours, types, index)
+    asked = wanted(question, words)
+    rows = rank(words, asked, flavours, types, index)
     ok = [r for r in rows if not r['excluded']]
     evidence = []
     for clause in clauses or []:
-        best = best_for_clause(clause, flavours, types, index, [w for w in words if w not in index['entities']])
+        best = best_for_clause(clause, flavours, types, index, [w for w in words if w not in index['entities']],
+                               asked)
         if best and best not in evidence and len(evidence) < MAX_EVIDENCE:
             evidence.append(best)
     for row in ok:
@@ -284,6 +322,7 @@ def select(question, entries, products, clauses=None):
         and bool(index['owners'][ok[0]['id']])
     return {
         'evidence': evidence, 'supported': bool(evidence), 'has_content': bool(words),
-        'ambiguous_product': ambiguous, 'query_terms': words,
+        'ambiguous_product': ambiguous, 'ambiguous_strength': strength_unclear(question, words, flavours, types),
+        'query_terms': words,
         'entity_terms': [w for w in words if w in index['entities']], 'corrections': fixes, 'candidates': rows,
     }

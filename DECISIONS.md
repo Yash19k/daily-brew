@@ -67,8 +67,14 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-033](#adr-033--build-phase-2-offline-and-leave-live-evidence-pending) | Build Phase 2 offline and leave live evidence pending | Phase 2 | Accepted |
 | [ADR-034](#adr-034--a-health-list-wider-than-kb-003) | A health list wider than kb-003 | Phase 2 | Proposed |
 | [ADR-035](#adr-035--health-plus-a-factual-question-gets-only-the-referral) | Health plus a factual question gets only the referral | Phase 2 | Proposed |
-| [ADR-036](#adr-036--keep-kb-013-beside-delivery-timeline-answers-for-now) | Keep kb-013 beside delivery-timeline answers for now | Phase 2 | Proposed |
+| [ADR-036](#adr-036--keep-kb-013-beside-delivery-timeline-answers-for-now) | Keep kb-013 beside delivery-timeline answers for now | Phase 2 | Rejected by the owner, see ADR-038 |
 | [ADR-037](#adr-037--keep-a-living-decision-record) | Keep a living decision record | Phase 2 | Accepted |
+| [ADR-038](#adr-038--send-the-address-change-entry-with-a-delivery-time-question-only-when-an-address-change-is-asked) | Send the address-change entry with a delivery-time question only when an address change is asked | Phase 2 closeout | Accepted |
+| [ADR-039](#adr-039--expiry-words-next-to-an-offer-ask-whether-the-offer-is-current) | Expiry words next to an offer ask whether the offer is current | Phase 2 closeout | Accepted |
+| [ADR-040](#adr-040--ask-whether-stronger-means-caffeine-or-flavour) | Ask whether "stronger" means caffeine or flavour | Phase 2 closeout | Accepted |
+| [ADR-041](#adr-041--an-unsupported-freezing-question-gets-the-i-dont-know-reply) | An unsupported freezing question gets the "I don't know" reply | Phase 2 closeout | Accepted |
+| [ADR-042](#adr-042--redact-disguised-emails-and-spaced-identifiers-and-never-send-what-cannot-be-removed) | Redact disguised emails and spaced identifiers, and never send what cannot be removed | Phase 2 closeout | Accepted |
+| [ADR-043](#adr-043--prefer-small-general-rules-to-a-growing-vocabulary-table) | Prefer small general rules to a growing vocabulary table | Phase 2 closeout | Accepted |
 
 ## Most important decisions
 
@@ -84,7 +90,6 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | --- | --- | --- |
 | Health list | Keep the health route wider than kb-003's three areas (pregnancy, medication, heart)? | ADR-034 |
 | Health plus a fact | Send only the referral, or also answer the factual part? | ADR-035 |
-| kb-013 padding | Keep the address-change entry beside delivery-timeline answers? | ADR-036 |
 | ₹0 budget | Did the API budget change to ₹0? If so, when, why, and does `BUDGET_INR=100` change? | ADR-016 |
 | Personal reasoning | Why did you choose Part A over Part C? Only you can write this, in AI_NOTES.md. | ADR-001 |
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
@@ -95,8 +100,8 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 
 - **Product and scope:** ADR-001, ADR-006.
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
-- **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036.
-- **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035.
+- **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
+- **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033.
 - **Frontend and UI/UX:** ADR-008.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
@@ -1385,7 +1390,7 @@ Suggested answer: it's a trade-off between helpfulness and the risk that a fact 
 - **Date:** 2026-12-14
 - **Phase:** Phase 2
 - **Category:** AI and retrieval
-- **Status:** Proposed
+- **Status:** Rejected by the owner, see ADR-038
 - **Decision maker:** AI (default chosen; awaiting the owner)
 - **Related files:** [retrieval.py](retrieval.py), [docs/PHASE2-RETRIEVAL.md](docs/PHASE2-RETRIEVAL.md)
 - **Related commit hashes:** b9f07f6, 9f0da4c
@@ -1451,3 +1456,242 @@ This file.
 ### Possible interviewer follow-up
 **Q: How do you know the AI didn't rewrite history in your favour?**
 Suggested answer: the file is in Git, so every edit is visible in its history. The rules forbid changing old reasoning. Entries say whether reasoning is documented, retrospective or unknown, and the open items list things only I can answer.
+
+## ADR-038 — Send the address-change entry with a delivery-time question only when an address change is asked
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** AI and retrieval
+- **Status:** Accepted (replaces the proposal in ADR-036)
+- **Decision maker:** Owner (the decision); AI (the rule that implements it)
+- **Related files:** [retrieval.py](retrieval.py) (`TASKS`), [test_regression.py](test_regression.py) (`CloseoutTest`), [evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-038" -- DECISIONS.md`)
+
+### Problem
+kb-013 (how to change a delivery address) was sent beside kb-004 (the delivery timeline) for Q10 and other plain delivery-time questions (ADR-036). It is related but does not answer them, so it cost tokens and invited the model to talk about address changes.
+
+### Options considered
+1. Keep it (ADR-036's proposal).
+2. Drop any entry that matches nothing new beyond the top entry. Rejected earlier because it also drops kb-006 (the straining step) from brewing questions.
+3. Treat an entry that describes a separate customer task as evidence only when the question asks for that task, on every question. Implemented first, then rejected after the independent correctness review: it lost kb-013 for "Can you deliver to my office?" and "I moved to a new flat, can you deliver there?", where the address entry is relevant.
+4. Option 3, but only on delivery-time questions, where the timeline entry already answers.
+
+### Final decision
+Owner message, 2026-12-14: "Exclude kb-013 from ordinary delivery-time questions. Include it only when address changes are relevant." Implemented as option 4. `retrieval.TASKS = {'address': ('address', 'change', 'instead')}`: when the question asks for a duration (the *duration* concept: how long, days, kitne din…), an entry containing the term *address* is excluded, with the reason `address task not asked`, unless the question has one of the cues. *change* is the existing concept (change, update, modify, wrong, fix, edit, badalna); *instead* covers "deliver to my office instead". The entry is found by its content, never its ID.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): the owner's wording is "ordinary delivery-time questions", and the duration concept is what makes a question about delivery time. Gating on it keeps the rule to that case. A cue list on one task entry is smaller and easier to explain than a general "adds nothing new" rule, which would have removed needed entries elsewhere.
+
+### Trade-offs
+- Delivery questions without a duration still get kb-013 even when it does not help: "Do you deliver on Sundays?" and "Can you deliver to Dubai?". That is a known miss, accepted to keep the destination questions.
+- A delivery-time question that also asks about a new place without a cue word loses kb-013.
+- The table has one row. A new task entry in the KB would need its own row and tests.
+- Frozen Q10 now sends only kb-004. That is a deliberate change, recorded in the frozen golden lock in test_regression.py.
+
+### Evidence
+[evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt) shows the before and after traces. `CloseoutTest.test_address_entry_only_when_an_address_change_is_asked` covers it, and the ID-permutation tests cover the new cases.
+
+### Interview explanation
+"The address-change entry used to tag along on every delivery-time question. I decided it should only be sent when the customer actually wants to change the address. On a 'how long' delivery question, the address-change entry is recognised by its content and needs an address or change word in the question. A first, stricter version also hid it from 'can you deliver to my office?', and a reviewer caught that."
+
+### Possible interviewer follow-up
+**Q: Isn't a cue list just keyword matching?**
+Suggested answer: yes, deliberately. It is one small, testable rule tied to one kind of entry. It names its known miss instead of hiding it in a threshold.
+
+## ADR-039 — Expiry words next to an offer ask whether the offer is current
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** AI and retrieval
+- **Status:** Accepted
+- **Decision maker:** Joint (the owner required the fix; the AI chose the rule)
+- **Related files:** [retrieval.py](retrieval.py) (`OFFER_TIME`, `read_query`), [test_regression.py](test_regression.py)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-039" -- DECISIONS.md`)
+
+### Problem
+"What is the last date to use the coupon?" ranked kb-001 (product freshness) first, because *last* maps to the freshness concept.
+
+### Options considered
+1. Add synonyms to the concept table, for example *valid* → *current*. Rejected: the table is applied to the KB text too, so kb-014's "valid discount code" would change meaning, and the table would keep growing.
+2. A query-side rule: when the question names an offer (coupon, discount, promo, code, deal), expiry and validity words ask whether the offer is current.
+
+### Final decision
+Owner message, 2026-12-14: "Improve coupon validity and expiry intent recognition without hardcoding evaluation questions." The AI implemented option 2. With an offer term present, the freshness concept (*last*, *expire*, *expiry*…) is replaced by *current*. Other validity words (*valid*, *validity*, *invalid*, *till*, *date*) add *current*. The rule is off when the question names a product type (cold brew, instant, beans) or a freshness-only word (*fresh*, *stale*, *spoil*, *shelf*, *kharab*…): then the question is about the product, as the correctness review showed with "Is the cold brew still fresh after the offer date?". kb-015 (check the banner for a current coupon) then ranks first.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): the sense of *last* depends on what it is about, and the offer term is the evidence for that sense. The KB stays unchanged.
+
+### Trade-offs
+- "When does the cold brew discount expire?" names a product type, so the rule stays off and the question reads as freshness (kb-001 only). That is a known miss.
+- A question about both an offer and freshness ("is the coupon still valid if my cold brew is stale?") sends only the coupon entry. That is rare, and untested on held-out data.
+- The KB cannot say when a coupon ends, so the best answer is still "check the banner". The rule only stops the wrong entry.
+
+### Evidence
+`CloseoutTest.test_expiry_words_next_to_an_offer_mean_validity`. The negative case "How long does an opened bottle last?" still returns kb-001.
+
+### Interview explanation
+"'Last' meant freshness everywhere, so a coupon question got storage advice. When the question is about an offer, the rule reads 'last date' and 'expire' as 'is it still valid' instead."
+
+### Possible interviewer follow-up
+**Q: Why not just add 'expiry' to the offer vocabulary?**
+Suggested answer: the same table processes the KB text, so a synonym changes what every entry means. A query-side rule changes only the reading of the question.
+
+## ADR-040 — Ask whether "stronger" means caffeine or flavour
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** AI and retrieval
+- **Status:** Accepted
+- **Decision maker:** Joint (the owner chose to clarify; the AI wrote the rule)
+- **Related files:** [retrieval.py](retrieval.py) (`strength_unclear`), [routing.py](routing.py) (`clarify_reply('strength')`), [brew.py](brew.py)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-040" -- DECISIONS.md`)
+
+### Problem
+"Is cold brew stronger than instant?" was sent with kb-007 and kb-010 (preparation and dilution), not kb-005 (150 mg against 60 mg). "Stronger" could mean caffeine or taste.
+
+### Options considered
+1. Map *strong* to *caffeine*. Rejected: it guesses the meaning and changes preparation questions ("make it stronger").
+2. Ask the customer which they mean.
+
+### Final decision
+Owner message, 2026-12-14: "For ambiguous strength comparisons, clarify whether the customer means caffeine content or flavour." A question asks for clarification (route `clarify`, no model call) when it uses the strength concept, names neither caffeine nor a taste word, and compares: *than*, *vs*, *compare*, *difference*, *between*, Hinglish *se zyada*, or two products or types named. A taste word (*taste*, *bitter*, *bold*, *smooth*, *rich*…) or "in flavour" / "by taste" makes the meaning clear, so those go to retrieval. Reply: "Do you mean caffeine content or the strength of the flavour?" With an order-status request, the handoff is kept and the question follows it.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): a comparison is what makes "stronger" ambiguous. "How do I make my instant coffee stronger?" is a preparation question and still goes to retrieval.
+
+### Trade-offs
+- One extra turn for the customer.
+- "Is your cold brew strong?" (no comparison) is not clarified and goes to retrieval with preparation entries.
+
+### Evidence
+`CloseoutTest.test_unclear_strength_comparison_asks_caffeine_or_flavour`. Negatives: "Does cold brew have more caffeine than instant?" goes to kb-005.
+
+### Interview explanation
+"'Stronger' is ambiguous. Instead of guessing, the assistant asks one short question, without spending a model call."
+
+### Possible interviewer follow-up
+**Q: Does a clarification count as a good answer in your evaluation?**
+Suggested answer: only if the rubric accepts it. The frozen 15 contain no such question, so it does not affect the paired run. Grading stays with the owner.
+
+## ADR-041 — An unsupported freezing question gets the "I don't know" reply
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** AI and retrieval
+- **Status:** Accepted
+- **Decision maker:** Owner
+- **Related files:** [retrieval.py](retrieval.py), [routing.py](routing.py) (`unsupported_reply`), [test_regression.py](test_regression.py)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-041" -- DECISIONS.md`)
+
+### Problem
+"Can I freeze cold brew?" is answered locally as `unsupported`. Phase 2 listed it as a possible miss, because a customer may expect storage advice.
+
+### Options considered
+1. Send storage entries to the model and let it answer around freezing.
+2. Keep the local uncertainty reply when no entry mentions freezing.
+
+### Final decision
+Owner message, 2026-12-14: "Treat unsupported freezing questions as valid uncertainty responses if the KB lacks evidence." Option 2. No code change. A regression test now locks the behaviour.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): the KB says nothing about freezing, and storage advice for the fridge is not evidence about the freezer.
+
+### Trade-offs
+The customer gets no storage advice in that turn. The reply offers the support team.
+
+### Evidence
+`CloseoutTest.test_unsupported_freezing_is_a_valid_uncertainty_reply`.
+
+### Interview explanation
+"If the knowledge base doesn't cover freezing, the honest answer is that we don't have that information. That is a correct answer, not a miss."
+
+### Possible interviewer follow-up
+**Q: Wouldn't the model give a better answer?**
+Suggested answer: it might give a plausible one, but not a grounded one. The baseline prompt itself says to admit uncertainty when the KB has no answer.
+
+## ADR-042 — Redact disguised emails and spaced identifiers, and never send what cannot be removed
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** Safety and privacy
+- **Status:** Accepted (extends ADR-028)
+- **Decision maker:** Joint (the owner set the requirement; the AI designed the rules)
+- **Related files:** [routing.py](routing.py) (`_OB_EMAIL`, `_SPACED`, `leftover_personal`, `clarify_reply('personal')`), [brew.py](brew.py), [tools/trace.py](tools/trace.py), [test_routing.py](test_routing.py), [test_regression.py](test_regression.py)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-042" -- DECISIONS.md`)
+
+### Problem
+Before the fix, these reached the model unchanged (the second group was found by the independent privacy review):
+- "john dot doe at gmail dot com" and "priya[at]example[dot]com";
+- order numbers typed with gaps ("4 4 7 1 2"), and phone fragments ("987 654 321");
+- an email with no domain ending ("rahul at gmail");
+- "rahul.sharma at the rate gmail.com", a handle without a domain ("my gmail id is priya.k1995"), self-introductions ("Hi, I'm Priya Sharma", "This is Rahul from Pune"), and an address followed by a question, which swallowed the question.
+
+The before trace shows each one.
+
+### Options considered
+1. Keep extending redaction patterns only.
+2. Extend redaction, and also refuse to send text that still shows signs of personal details.
+
+### Final decision
+Owner message, 2026-12-14: "Improve redaction for obfuscated emails and spaced identifiers. If personal information cannot be confidently removed, avoid sending it externally." The AI implemented option 2:
+- **Disguised emails** become `[email]`. Covered forms: *at* or *@* and *dot* or *.* as words, in brackets, or spaced, ending in a common domain ending. A plain full stop counts only when tight ("gmail.com") or spaced on both sides, so "at home. In the evening" is untouched.
+- **Spaced identifiers** are digit groups split by single spaces or hyphens: 5 or more digits, or 4 or more single digits. They are redacted like other unlabelled numbers. Ranges ("12-16 hours"), dates ("14-12-2026") and quantities or prices are not.
+- **Names and addresses.** A capitalised name after "I'm", "I am", "this is", "myself" or Hinglish "main", or in a closing "thanks, Name", becomes `[name]`, unless it is a product or common word (Classic, Hazelnut, Sure…). An address after "I live in/at" or "my address is" stops before ", how/what/can…", so the question survives.
+- **Not redacted.** ISO and written dates (2026-12-01, Dec 10 2026), ranges whose first number is smaller (100-150), and a tight full stop between words ("night.In") are kept; the review found each one mis-tagged.
+- **Leftover check.** `routing.leftover_personal` runs on the NFKC-normalised text about to be sent. It looks for five kinds of cue: an @ sign that is not a price ("@ 499"), a disguised webmail remnant ("rahul at gmail", "at the rate gmail"), a contact label whose value looks like a handle (letters with digits, or a dot or underscore inside: "my gmail id is priya.k1995"), four or more spelled-out digits in English or Hindi, and a street address ("Flat 302", "42 Park Street"). Any cue makes `brew.plan` answer locally with a request to ask again without personal details. That is route `clarify`, or `tracking` with the handoff kept. No model call is made.
+- **Trace.** `tools/trace.py` now prints `sent=`, the exact text a model route would send.
+
+### Reasoning
+Documented: the owner's message. Retrospective (AI): no pattern list is complete. A second check that fails closed turns an unknown form into a lost answer rather than a leak, which is the cheaper mistake.
+
+### Trade-offs
+- **False blocks.** A false block costs a useful answer: "Can you deliver to 42 Park Street, Kolkata?" is withheld. The owner chose that side. An earlier draft blocked any "email: …" or "phone: 98-76"; the review showed it blocking ordinary offer questions ("I got an email: 20% off…"), so a labelled value must now look like a handle. These are tested on development cases only.
+- **Misses.** Lower-case names, names after other phrasings, addresses without a number or street word, and unusual email spellings without a domain ending or webmail name still pass.
+- **Tags.** A spaced phone fragment is tagged `[order number]`, following the existing convention for unlabelled numbers. It is removed either way.
+- **Scope.** The baseline arm sends the question unredacted, as the employer's control. The frozen questions contain no personal data.
+
+### Evidence
+[evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt) shows the before and after `sent=` lines. `test_routing.CloseoutRedactTest` covers positives, negatives and a timing check on long adversarial input. `test_regression.CloseoutTest.test_personal_details_that_cannot_be_removed_are_never_sent` checks that no request reaches the fake SDK. Six new `IDENTIFIERS` cases and `CloseoutRedactTest.test_review_findings_on_redaction` cover the rest. Two independent review subagents (privacy, correctness) probed the rules; every important finding was reproduced, then fixed or listed as a limit.
+
+### Interview explanation
+"Redaction is a pattern list, and pattern lists are never complete. So there are two layers: remove what we recognise, then check the result. If anything still looks like an email, phone or spelled-out number, the message never leaves the machine, and the customer is asked to rephrase."
+
+### Possible interviewer follow-up
+**Q: How do you know the second layer doesn't block normal questions?**
+Suggested answer: from negative tests, such as "I searched my gmail" and "I'll be at home. In the evening…". These are development cases, not proof, so I'd watch the block rate on real traffic.
+
+## ADR-043 — Prefer small general rules to a growing vocabulary table
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 2 closeout
+- **Category:** AI and retrieval
+- **Status:** Accepted
+- **Decision maker:** Owner
+- **Related files:** [retrieval.py](retrieval.py) (`CONCEPTS`, `TASKS`, `OFFER_TIME`, `strength_unclear`)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-043" -- DECISIONS.md`)
+
+### Problem
+Each retrieval miss tempts a new synonym in `CONCEPTS`. The table is also the curated evidence vocabulary (ADR-026), so every addition changes which entries count as evidence, for the KB as well as the question.
+
+### Options considered
+1. Add synonyms per miss.
+2. Keep the table, and add small named rules with tests and documented limits.
+
+### Final decision
+Owner message, 2026-12-14: "Avoid expanding the vocabulary table indefinitely. Prefer generalizable rules and document limitations." and "Do not refactor files solely to meet arbitrary line-count targets." The closeout added no `CONCEPTS` entries. It added three named rules beside the table: ADR-038, ADR-039 and ADR-040.
+
+### Reasoning
+Documented: the owner's message.
+
+### Trade-offs
+A rule is more code to explain than a synonym, but each has a name, a test and a known limit.
+
+### Evidence
+`git diff` of retrieval.py in this commit: `CONCEPTS` is unchanged.
+
+### Interview explanation
+"Adding synonyms for every miss quietly turns the system into a list of the test questions. I kept the vocabulary fixed and added three small named rules instead, each with a test and a known limit."
+
+### Possible interviewer follow-up
+**Q: When would you add a synonym after all?**
+Suggested answer: when a word is a genuine general equivalent, such as Hinglish *din* for *days*, and it is checked on a held-out set rather than on the question that prompted it.

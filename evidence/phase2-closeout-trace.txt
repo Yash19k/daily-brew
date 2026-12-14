@@ -1,0 +1,561 @@
+# Phase 2 closeout: routing, retrieval and redaction traces before and after (offline, no model calls)
+# Captured 2026-12-14 by the lead AI agent during the Phase 2 closeout. Not an answer-quality measurement.
+# BEFORE: production code at commit 9f0da4c (022210a changed only docs and skills), traced with
+#   the closeout's tools/trace.py, which only adds the `sent=` line (the exact text a model route would send).
+# AFTER: the closeout code. SHA-256 of the inputs and code used for the AFTER traces:
+{
+ "eval/questions.txt": "45073e027bb884dd7a948a85269ad40fbaca61cd1455f16bf7026ad0c8245ea2",
+ "eval/expected.md": "734729e80c4f8e59a07fcb029ae4e7dfc28f879e228ed440edf523f48ee232c3",
+ "kb/kb-001.json": "4b21d5df8eaa09a93a4a9780f0e8c414517a07fd0cb0659b552db5f81d785797",
+ "kb/kb-002.json": "d7b36548bcdf78e006430a601d9019714c1b865e1da27c6a319eb35b6c423b7c",
+ "kb/kb-003.json": "fb000f2b30dc946a164b911905a247b26526c77b4f46e9e23daf391c8c1f486c",
+ "kb/kb-004.json": "9dcc00ec7e8acc45147c0db887cf8de4168a0e66413046c03c6495ebca8a156f",
+ "kb/kb-005.json": "580347a1f42ea5cea85b5c93094253cb0b0d9396f947ccfcb6df0a27f0723141",
+ "kb/kb-006.json": "60cd4da01bdeeadf74d3f27095982255d9d43895569113a5517d51ebe8fc5224",
+ "kb/kb-007.json": "9ed777894565adbd7bf07cd100e5cb05bf319c2d294273865a3c18b7627e9a20",
+ "kb/kb-008.json": "6ca398c2965307fd77578480ae9886d24f790a2d646b30e7aa1bc871d94246dd",
+ "kb/kb-009.json": "2eb911706a5d24d5c62c6525216db9dfd26c3b3d1c024f282b76928ffc683dec",
+ "kb/kb-010.json": "32cf176fe2ec5b17c5cc04c97a9f57a572371ebc5720e2443ad0f3298d82a0f3",
+ "kb/kb-011.json": "d4aa95975bac44e3b9cbc9cebc4d0dfcf8b570b8db5b4473f05e6760fbcff431",
+ "kb/kb-012.json": "186959f9adce9f3da13bd48e3f48a91c4851cdbe2bcad42db8dcba1df0dd25da",
+ "kb/kb-013.json": "396189294b744a3c184fa9901271d44f0a4e15ebc3e5d09c25b7ebbaa96bda6d",
+ "kb/kb-014.json": "a42c6fb1ea71836854ded9168117e7e418c001af8c3dfea305dec421be3e7aa0",
+ "kb/kb-015.json": "40f36293e366af40e98a82a644afc4b6dc3a3c60e275d60cd18fdef1b8de51dd",
+ "kb/kb-016.json": "67f447280debc45484b0e58f4a7e680d15540c422add05d0e826a9963be10b2a",
+ "kb/kb-017.json": "aa387e5b4d3725aa41ce8a499041f6f141b5dbb0fd49b578fc64aa5926adbe55",
+ "brew.py": "d255b953ee91413ca618f9e96105c24924a44da36294a5b683ed926ca2e46f61",
+ "routing.py": "62233a4e5dad0324afde2e5ac85625a937a1ff5d697edc388741c4724f6bd593",
+ "retrieval.py": "ae790c560119f64a27e5a9cca30683d6f8ced6c8ad87be1cffbc338727ef60d2",
+ "catalog.py": "22c395243a218455099e9ede67da9b7ce70ac0fa749b642e18e81156480587dd",
+ "tools/trace.py": "e0b3749a1c88686ea1ce46603fe2dbaddfbc5474fefeaaedb0d2e2b8e54d475a",
+ "products/classic.json": "10ab2c308984c34001fc10217cef6dacb076b97069f12acdf8a58ac8d6c63da5",
+ "products/hazelnut.json": "db06180f8e60a04aa8d01aeb6fe9a549fd0e8b05cd84f649e3455c5fb993fb9f"
+}
+#
+# Every question in section 2 is a DEVELOPMENT CASE written during the closeout after reading the owner's
+# correction list and the Phase 2 remaining misses (1-20), and after the independent privacy and correctness reviews (21-36). None is held-out evidence. The email addresses, phone numbers
+# and order numbers in them are invented.
+
+## 1. Frozen 15: unified diff of `python -X utf8 tools/trace.py` before and after
+## Only Q10 changes: kb-013 (address change) is excluded as "address task not asked" (owner decision, ADR-038).
+--- before (frozen 15)
++++ after (frozen 15)
+@@ -51,3 +51,3 @@
+ 10. Order dispatch hone mein aur ghar pahunchne mein kitne din lagte hain?
+-  route=retrieval evidence=['kb-004', 'kb-013'] health=[] tracking=False order_id=None
++  route=retrieval evidence=['kb-004'] health=[] tracking=False order_id=None
+   sent='Order dispatch hone mein aur ghar pahunchne mein kitne din lagte hain?'
+@@ -55,3 +55,3 @@
+     kb-004 score=12.88 matched=['day', 'delivery', 'order', 'ship'] signals=['duration']
+-    kb-013 score=8.09 matched=['delivery', 'order', 'ship'] signals=[]
++    kb-013 score=8.09 matched=['delivery', 'order', 'ship'] signals=[] excluded=address task not asked
+     kb-002 score=5.20 matched=['home'] signals=['duration']
+
+## 2a. Development cases BEFORE. Command: python -X utf8 tools/trace.py <the 36 questions below>
+1. How long does delivery take?
+  route=retrieval evidence=['kb-004', 'kb-013'] health=[] tracking=False order_id=None
+  sent='How long does delivery take?'
+  terms=['delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+2. How many days until my parcel is dispatched and delivered?
+  route=retrieval evidence=['kb-004', 'kb-013'] health=[] tracking=False order_id=None
+  sent='How many days until my parcel is dispatched and delivered?'
+  terms=['day', 'order', 'ship', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=12.88 matched=['day', 'delivery', 'order', 'ship'] signals=['duration']
+    kb-013 score=8.09 matched=['delivery', 'order', 'ship'] signals=[]
+    kb-001 score=2.79 matched=['day'] signals=[] excluded=time word only
+    kb-012 score=2.50 matched=['order'] signals=[]
+3. I typed the wrong address, can I fix it?
+  route=retrieval evidence=['kb-013'] health=[] tracking=False order_id=None
+  sent='I typed the wrong address, can I fix it?'
+  terms=['typed', 'change', 'address'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=5.99 matched=['address', 'change'] signals=[]
+    kb-010 score=2.79 matched=['change'] signals=[]
+4. Can I change my delivery address after the order ships?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='Can I change my delivery address after the order ships?'
+  terms=['change', 'delivery', 'address', 'order', 'ship'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=14.08 matched=['address', 'change', 'delivery', 'order', 'ship'] signals=[]
+    kb-004 score=8.09 matched=['delivery', 'order', 'ship'] signals=[]
+    kb-010 score=2.79 matched=['change'] signals=[]
+    kb-012 score=2.50 matched=['order'] signals=[]
+5. What is the last date to use the coupon?
+  route=retrieval evidence=['kb-001', 'kb-015', 'kb-014'] health=[] tracking=False order_id=None
+  sent='What is the last date to use the coupon?'
+  terms=['finish', 'date', 'offer'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-001 score=3.20 matched=['finish'] signals=[]
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+6. When does the discount code expire?
+  route=retrieval evidence=['kb-001', 'kb-015', 'kb-014'] health=[] tracking=False order_id=None
+  sent='When does the discount code expire?'
+  terms=['offer', 'finish'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-001 score=5.20 matched=['finish'] signals=['duration']
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+7. Is the coupon still valid?
+  route=retrieval evidence=['kb-014'] health=[] tracking=False order_id=None
+  sent='Is the coupon still valid?'
+  terms=['offer', 'valid'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-014 score=5.99 matched=['offer', 'valid'] signals=[]
+    kb-015 score=2.79 matched=['offer'] signals=[]
+8. How long does an opened bottle last?
+  route=retrieval evidence=['kb-001'] health=[] tracking=False order_id=None
+  sent='How long does an opened bottle last?'
+  terms=['opened', 'coldbrew', 'finish'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=10.34 matched=['coldbrew', 'finish', 'opened'] signals=['duration']
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-016 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-017 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+9. Is cold brew stronger than instant?
+  route=retrieval evidence=['kb-007', 'kb-010'] health=[] tracking=False order_id=None
+  sent='Is cold brew stronger than instant?'
+  terms=['coldbrew', 'strength', 'instant'] products=['coldbrew', 'instant'] corrections={} supported=True ambiguous_product=False
+    kb-007 score=5.07 matched=['instant', 'strength'] signals=[]
+    kb-005 score=4.22 matched=['coldbrew', 'instant'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-008 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+10. Which is stronger, Classic or Hazelnut?
+  route=retrieval evidence=['kb-010', 'kb-007'] health=[] tracking=False order_id=None
+  sent='Which is stronger, Classic or Hazelnut?'
+  terms=['strength', 'classic', 'hazelnut'] products=['classic', 'hazelnut'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=3.20 matched=['classic'] signals=[] excluded=product name or type only
+    kb-017 score=3.20 matched=['hazelnut'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-007 score=2.79 matched=['strength'] signals=[]
+11. Does cold brew have more caffeine than instant?
+  route=retrieval evidence=['kb-005'] health=[] tracking=False order_id=None
+  sent='Does cold brew have more caffeine than instant?'
+  terms=['coldbrew', 'caffeine', 'instant'] products=['coldbrew', 'instant'] corrections={} supported=True ambiguous_product=False
+    kb-005 score=7.02 matched=['caffeine', 'coldbrew', 'instant'] signals=[]
+    kb-010 score=2.79 matched=['caffeine'] signals=[]
+    kb-008 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+    kb-011 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+12. How do I make my instant coffee stronger?
+  route=retrieval evidence=['kb-007', 'kb-011'] health=[] tracking=False order_id=None
+  sent='How do I make my instant coffee stronger?'
+  terms=['brewing', 'instant', 'strength'] products=['instant'] corrections={} supported=True ambiguous_product=False
+    kb-007 score=7.35 matched=['brewing', 'instant', 'strength'] signals=[]
+    kb-011 score=4.56 matched=['brewing', 'instant'] signals=[]
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-005 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+13. Can I freeze cold brew?
+  route=unsupported evidence=[] health=[] tracking=False order_id=None
+  terms=['freeze', 'coldbrew'] products=['coldbrew'] corrections={} supported=False ambiguous_product=False
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-016 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-017 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-002 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+14. My email is john dot doe at gmail dot com. How long does delivery take?
+  route=retrieval evidence=['kb-004', 'kb-013'] health=[] tracking=False order_id=None
+  sent='My email is john dot doe at gmail dot com. How long does delivery take?'
+  terms=['email', 'john', 'dot', 'doe', 'gmail', 'com', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-012 score=3.20 matched=['email'] signals=[] excluded=one incidental word only
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+15. Write to priya[at]example[dot]com about how to store beans
+  route=retrieval evidence=['kb-001', 'kb-009'] health=[] tracking=False order_id=None
+  sent='Write to priya[at]example[dot]com about how to store beans'
+  terms=['write', 'priya', 'example', 'com', 'storage', 'bean'] products=['bean'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=5.01 matched=['bean', 'storage'] signals=[]
+    kb-009 score=5.01 matched=['bean', 'storage'] signals=[]
+    kb-008 score=2.50 matched=['storage'] signals=[] excluded=other product type
+    kb-011 score=2.50 matched=['bean'] signals=[] excluded=product name or type only
+16. My order is 4 4 7 1 2, how long does delivery take?
+  route=retrieval evidence=['kb-004', 'kb-013'] health=[] tracking=False order_id=None
+  sent='My order is 4 4 7 1 2, how long does delivery take?'
+  terms=['order', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=7.30 matched=['delivery', 'order'] signals=['duration']
+    kb-013 score=5.30 matched=['delivery', 'order'] signals=[]
+    kb-012 score=2.50 matched=['order'] signals=[]
+17. Call me on 987 654 321 about the price of the Classic pack
+  route=retrieval evidence=['kb-016'] health=[] tracking=False order_id=None
+  sent='Call me on 987 654 321 about the price of the Classic pack'
+  terms=['call', 'price', 'classic', 'pack'] products=['classic'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=10.78 matched=['classic', 'pack', 'price'] signals=['price']
+    kb-017 score=7.58 matched=['pack', 'price'] signals=['price'] excluded=other flavour
+18. Order ID ORD 2024 5531, can I change the address?
+  route=retrieval evidence=['kb-013'] health=[] tracking=False order_id=given
+  sent='Order ID ORD 2024 [order number], can I change the address?'
+  terms=['order', 'number', 'ord', 'change', 'address'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=11.00 matched=['address', 'change', 'number', 'order'] signals=[]
+    kb-012 score=5.01 matched=['number', 'order'] signals=[]
+    kb-004 score=5.01 matched=['number', 'order'] signals=[]
+    kb-010 score=2.79 matched=['change'] signals=[]
+19. My email is rahul at gmail, what is the Classic price?
+  route=retrieval evidence=['kb-016'] health=[] tracking=False order_id=None
+  sent='My email is rahul at gmail, what is the Classic price?'
+  terms=['email', 'rahul', 'gmail', 'classic', 'price'] products=['classic'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=7.99 matched=['classic', 'price'] signals=['price']
+    kb-017 score=4.79 matched=['price'] signals=['price'] excluded=other flavour
+    kb-012 score=3.20 matched=['email'] signals=[] excluded=one incidental word only
+20. My order number is four four seven one, how long does shipping take?
+  route=retrieval evidence=['kb-004', 'kb-013', 'kb-012'] health=[] tracking=False order_id=None
+  sent='My order number is four four seven one, how long does shipping take?'
+  terms=['order', 'number', 'four', 'seven', 'ship'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=9.80 matched=['number', 'order', 'ship'] signals=['duration']
+    kb-013 score=7.80 matched=['number', 'order', 'ship'] signals=[]
+    kb-012 score=5.01 matched=['number', 'order'] signals=[]
+21. How long does cold brew last in the fridge? mail me at rahul.sharma at the rate gmail.com
+  route=retrieval evidence=['kb-001', 'kb-016', 'kb-017'] health=[] tracking=False order_id=None
+  sent='How long does cold brew last in the fridge? mail me at rahul.sharma at the rate gmail.com'
+  terms=['coldbrew', 'finish', 'refrigerated', 'mail', 'rahul', 'sharma', 'price', 'gmail', 'com'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=9.93 matched=['coldbrew', 'finish', 'refrigerated'] signals=['duration']
+    kb-016 score=6.74 matched=['coldbrew', 'price'] signals=['price']
+    kb-017 score=6.74 matched=['coldbrew', 'price'] signals=['price']
+    kb-002 score=6.74 matched=['coldbrew', 'refrigerated'] signals=['duration']
+22. my gmail id is priya.k1995, how long does delivery take?
+  route=retrieval evidence=['kb-004', 'kb-013', 'kb-012'] health=[] tracking=False order_id=None
+  sent='my gmail id is priya.k1995, how long does delivery take?'
+  terms=['gmail', 'number', 'priya', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=7.30 matched=['delivery', 'number'] signals=['duration']
+    kb-013 score=5.30 matched=['delivery', 'number'] signals=[]
+    kb-012 score=2.50 matched=['number'] signals=[]
+23. Hi, I'm Priya Sharma. How long does delivery take?
+  route=retrieval evidence=['kb-004', 'kb-013'] health=[] tracking=False order_id=None
+  sent="Hi, I'm Priya Sharma. How long does delivery take?"
+  terms=['priya', 'sharma', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+24. I live in Koramangala 5th block, how long does delivery take?
+  route=retrieval evidence=['kb-015'] health=[] tracking=False order_id=None
+  sent='I live in [address]?'
+  terms=['current'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-015 score=3.20 matched=['current'] signals=[]
+25. Can you deliver to 42 Park Street, Kolkata?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='Can you deliver to 42 Park Street, Kolkata?'
+  terms=['delivery', 'park', 'street', 'kolkata'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+    kb-004 score=2.79 matched=['delivery'] signals=[]
+26. I got an email: 20% off on all cold brew packs, is that offer real?
+  route=retrieval evidence=['kb-016', 'kb-017', 'kb-015'] health=[] tracking=False order_id=None
+  sent='I got an email: 20% off on all cold brew packs, is that offer real?'
+  terms=['email', 'coldbrew', 'pack', 'offer', 'real'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=4.74 matched=['coldbrew', 'pack'] signals=[]
+    kb-017 score=4.74 matched=['coldbrew', 'pack'] signals=[]
+    kb-012 score=3.20 matched=['email'] signals=[] excluded=one incidental word only
+    kb-015 score=2.79 matched=['offer'] signals=[]
+27. Is the 6-pack @ 499 still available?
+  route=retrieval evidence=['kb-016', 'kb-017'] health=[] tracking=False order_id=None
+  sent='Is the 6-pack @ 499 still available?'
+  terms=['pack', 'available'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-016 score=2.79 matched=['pack'] signals=[]
+    kb-017 score=2.79 matched=['pack'] signals=[]
+28. It was delivered on 2026-12-01, how long can I keep it in the fridge?
+  route=retrieval evidence=['kb-001', 'kb-002', 'kb-004'] health=[] tracking=False order_id=None
+  sent='It was delivered on 2026-12-01, how long can I keep it in the fridge?'
+  terms=['delivery', 'storage', 'refrigerated'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-001 score=7.30 matched=['refrigerated', 'storage'] signals=['duration']
+    kb-002 score=4.79 matched=['refrigerated'] signals=['duration']
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+29. Do you offer bulk orders for 100-150 people?
+  route=retrieval evidence=['kb-015', 'kb-014', 'kb-012'] health=[] tracking=False order_id=None
+  sent='Do you offer bulk orders for 100-150 people?'
+  terms=['offer', 'bulk', 'order', 'people'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+    kb-012 score=2.50 matched=['order'] signals=[]
+    kb-013 score=2.50 matched=['order'] signals=[]
+30. I usually drink it at night.In the morning is it still fresh?
+  route=retrieval evidence=['kb-001'] health=[] tracking=False order_id=None
+  sent='I usually drink it at night.In the morning is it still fresh?'
+  terms=['usually', 'drink', 'night', 'finish'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-001 score=3.20 matched=['finish'] signals=[]
+31. Classic zyada strong hai ya Hazelnut?
+  route=retrieval evidence=['kb-010', 'kb-007'] health=[] tracking=False order_id=None
+  sent='Classic zyada strong hai ya Hazelnut?'
+  terms=['classic', 'zyada', 'strength', 'hazelnut'] products=['classic', 'hazelnut'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=3.20 matched=['classic'] signals=[] excluded=product name or type only
+    kb-017 score=3.20 matched=['hazelnut'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-007 score=2.79 matched=['strength'] signals=[]
+32. Which tastes stronger, Classic or Hazelnut?
+  route=retrieval evidence=['kb-007'] health=[] tracking=False order_id=None
+  sent='Which tastes stronger, Classic or Hazelnut?'
+  terms=['taste', 'strength', 'classic', 'hazelnut'] products=['classic', 'hazelnut'] corrections={} supported=True ambiguous_product=False
+    kb-007 score=5.99 matched=['strength', 'taste'] signals=[]
+    kb-016 score=3.20 matched=['classic'] signals=[] excluded=product name or type only
+    kb-017 score=3.20 matched=['hazelnut'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+33. Is the cold brew still fresh after the offer date?
+  route=retrieval evidence=['kb-001', 'kb-015', 'kb-014'] health=[] tracking=False order_id=None
+  sent='Is the cold brew still fresh after the offer date?'
+  terms=['coldbrew', 'finish', 'offer', 'date'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=5.14 matched=['coldbrew', 'finish'] signals=[]
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+34. I moved to a new flat, can you deliver there?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='I moved to a new flat, can you deliver there?'
+  terms=['moved', 'new', 'flat', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+    kb-004 score=2.79 matched=['delivery'] signals=[]
+35. Do you deliver on Sundays?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='Do you deliver on Sundays?'
+  terms=['delivery', 'sunday'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+    kb-004 score=2.79 matched=['delivery'] signals=[]
+36. When does the cold brew discount expire?
+  route=retrieval evidence=['kb-001'] health=[] tracking=False order_id=None
+  sent='When does the cold brew discount expire?'
+  terms=['coldbrew', 'offer', 'finish'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=7.14 matched=['coldbrew', 'finish'] signals=['duration']
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+
+## 2b. The same development cases AFTER (same command)
+1. How long does delivery take?
+  route=retrieval evidence=['kb-004'] health=[] tracking=False order_id=None
+  sent='How long does delivery take?'
+  terms=['delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-013 score=2.79 matched=['delivery'] signals=[] excluded=address task not asked
+2. How many days until my parcel is dispatched and delivered?
+  route=retrieval evidence=['kb-004'] health=[] tracking=False order_id=None
+  sent='How many days until my parcel is dispatched and delivered?'
+  terms=['day', 'order', 'ship', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=12.88 matched=['day', 'delivery', 'order', 'ship'] signals=['duration']
+    kb-013 score=8.09 matched=['delivery', 'order', 'ship'] signals=[] excluded=address task not asked
+    kb-001 score=2.79 matched=['day'] signals=[] excluded=time word only
+    kb-012 score=2.50 matched=['order'] signals=[]
+3. I typed the wrong address, can I fix it?
+  route=retrieval evidence=['kb-013'] health=[] tracking=False order_id=None
+  sent='I typed the wrong address, can I fix it?'
+  terms=['typed', 'change', 'address'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=5.99 matched=['address', 'change'] signals=[]
+    kb-010 score=2.79 matched=['change'] signals=[]
+4. Can I change my delivery address after the order ships?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='Can I change my delivery address after the order ships?'
+  terms=['change', 'delivery', 'address', 'order', 'ship'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=14.08 matched=['address', 'change', 'delivery', 'order', 'ship'] signals=[]
+    kb-004 score=8.09 matched=['delivery', 'order', 'ship'] signals=[]
+    kb-010 score=2.79 matched=['change'] signals=[]
+    kb-012 score=2.50 matched=['order'] signals=[]
+5. What is the last date to use the coupon?
+  route=retrieval evidence=['kb-015'] health=[] tracking=False order_id=None
+  sent='What is the last date to use the coupon?'
+  terms=['date', 'offer', 'current'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-015 score=5.99 matched=['current', 'offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+6. When does the discount code expire?
+  route=retrieval evidence=['kb-015'] health=[] tracking=False order_id=None
+  sent='When does the discount code expire?'
+  terms=['offer', 'current'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-015 score=5.99 matched=['current', 'offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+7. Is the coupon still valid?
+  route=retrieval evidence=['kb-015', 'kb-014'] health=[] tracking=False order_id=None
+  sent='Is the coupon still valid?'
+  terms=['offer', 'valid', 'current'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-015 score=5.99 matched=['current', 'offer'] signals=[]
+    kb-014 score=5.99 matched=['offer', 'valid'] signals=[]
+8. How long does an opened bottle last?
+  route=retrieval evidence=['kb-001'] health=[] tracking=False order_id=None
+  sent='How long does an opened bottle last?'
+  terms=['opened', 'coldbrew', 'finish'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=10.34 matched=['coldbrew', 'finish', 'opened'] signals=['duration']
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-016 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-017 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+9. Is cold brew stronger than instant?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['coldbrew', 'strength', 'instant'] products=['coldbrew', 'instant'] corrections={} supported=True ambiguous_product=False
+    kb-007 score=5.07 matched=['instant', 'strength'] signals=[]
+    kb-005 score=4.22 matched=['coldbrew', 'instant'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-008 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+10. Which is stronger, Classic or Hazelnut?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['strength', 'classic', 'hazelnut'] products=['classic', 'hazelnut'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=3.20 matched=['classic'] signals=[] excluded=product name or type only
+    kb-017 score=3.20 matched=['hazelnut'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-007 score=2.79 matched=['strength'] signals=[]
+11. Does cold brew have more caffeine than instant?
+  route=retrieval evidence=['kb-005'] health=[] tracking=False order_id=None
+  sent='Does cold brew have more caffeine than instant?'
+  terms=['coldbrew', 'caffeine', 'instant'] products=['coldbrew', 'instant'] corrections={} supported=True ambiguous_product=False
+    kb-005 score=7.02 matched=['caffeine', 'coldbrew', 'instant'] signals=[]
+    kb-010 score=2.79 matched=['caffeine'] signals=[]
+    kb-008 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+    kb-011 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+12. How do I make my instant coffee stronger?
+  route=retrieval evidence=['kb-007', 'kb-011'] health=[] tracking=False order_id=None
+  sent='How do I make my instant coffee stronger?'
+  terms=['brewing', 'instant', 'strength'] products=['instant'] corrections={} supported=True ambiguous_product=False
+    kb-007 score=7.35 matched=['brewing', 'instant', 'strength'] signals=[]
+    kb-011 score=4.56 matched=['brewing', 'instant'] signals=[]
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-005 score=2.28 matched=['instant'] signals=[] excluded=product name or type only
+13. Can I freeze cold brew?
+  route=unsupported evidence=[] health=[] tracking=False order_id=None
+  terms=['freeze', 'coldbrew'] products=['coldbrew'] corrections={} supported=False ambiguous_product=False
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-016 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-017 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-002 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+14. My email is john dot doe at gmail dot com. How long does delivery take?
+  route=retrieval evidence=['kb-004'] health=[] tracking=False order_id=None
+  sent='My email is [email]. How long does delivery take?'
+  terms=['email', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-012 score=3.20 matched=['email'] signals=[] excluded=one incidental word only
+    kb-013 score=2.79 matched=['delivery'] signals=[] excluded=address task not asked
+15. Write to priya[at]example[dot]com about how to store beans
+  route=retrieval evidence=['kb-001', 'kb-009'] health=[] tracking=False order_id=None
+  sent='Write to [email] about how to store beans'
+  terms=['write', 'storage', 'bean'] products=['bean'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=5.01 matched=['bean', 'storage'] signals=[]
+    kb-009 score=5.01 matched=['bean', 'storage'] signals=[]
+    kb-008 score=2.50 matched=['storage'] signals=[] excluded=other product type
+    kb-011 score=2.50 matched=['bean'] signals=[] excluded=product name or type only
+16. My order is 4 4 7 1 2, how long does delivery take?
+  route=retrieval evidence=['kb-004'] health=[] tracking=False order_id=given
+  sent='My order is [order number], how long does delivery take?'
+  terms=['order', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=7.30 matched=['delivery', 'order'] signals=['duration']
+    kb-013 score=5.30 matched=['delivery', 'order'] signals=[] excluded=address task not asked
+    kb-012 score=2.50 matched=['order'] signals=[]
+17. Call me on 987 654 321 about the price of the Classic pack
+  route=retrieval evidence=['kb-016'] health=[] tracking=False order_id=given
+  sent='Call me on [order number] about the price of the Classic pack'
+  terms=['call', 'price', 'classic', 'pack'] products=['classic'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=10.78 matched=['classic', 'pack', 'price'] signals=['price']
+    kb-017 score=7.58 matched=['pack', 'price'] signals=['price'] excluded=other flavour
+18. Order ID ORD 2024 5531, can I change the address?
+  route=retrieval evidence=['kb-013'] health=[] tracking=False order_id=given
+  sent='Order ID ORD [order number], can I change the address?'
+  terms=['order', 'number', 'ord', 'change', 'address'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=11.00 matched=['address', 'change', 'number', 'order'] signals=[]
+    kb-012 score=5.01 matched=['number', 'order'] signals=[]
+    kb-004 score=5.01 matched=['number', 'order'] signals=[]
+    kb-010 score=2.79 matched=['change'] signals=[]
+19. My email is rahul at gmail, what is the Classic price?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['email', 'rahul', 'gmail', 'classic', 'price'] products=['classic'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=7.99 matched=['classic', 'price'] signals=['price']
+    kb-017 score=4.79 matched=['price'] signals=['price'] excluded=other flavour
+    kb-012 score=3.20 matched=['email'] signals=[] excluded=one incidental word only
+20. My order number is four four seven one, how long does shipping take?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['order', 'number', 'four', 'seven', 'ship'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=9.80 matched=['number', 'order', 'ship'] signals=['duration']
+    kb-013 score=7.80 matched=['number', 'order', 'ship'] signals=[] excluded=address task not asked
+    kb-012 score=5.01 matched=['number', 'order'] signals=[]
+21. How long does cold brew last in the fridge? mail me at rahul.sharma at the rate gmail.com
+  route=retrieval evidence=['kb-001', 'kb-002'] health=[] tracking=False order_id=None
+  sent='How long does cold brew last in the fridge? mail me at [email]'
+  terms=['coldbrew', 'finish', 'refrigerated', 'mail'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=9.93 matched=['coldbrew', 'finish', 'refrigerated'] signals=['duration']
+    kb-002 score=6.74 matched=['coldbrew', 'refrigerated'] signals=['duration']
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+    kb-016 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+22. my gmail id is priya.k1995, how long does delivery take?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['gmail', 'number', 'priya', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=7.30 matched=['delivery', 'number'] signals=['duration']
+    kb-013 score=5.30 matched=['delivery', 'number'] signals=[] excluded=address task not asked
+    kb-012 score=2.50 matched=['number'] signals=[]
+23. Hi, I'm Priya Sharma. How long does delivery take?
+  route=retrieval evidence=['kb-004'] health=[] tracking=False order_id=None
+  sent="Hi, I'm [name]. How long does delivery take?"
+  terms=['delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-013 score=2.79 matched=['delivery'] signals=[] excluded=address task not asked
+24. I live in Koramangala 5th block, how long does delivery take?
+  route=retrieval evidence=['kb-004', 'kb-015'] health=[] tracking=False order_id=None
+  sent='I live in [address], how long does delivery take?'
+  terms=['current', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-015 score=3.20 matched=['current'] signals=[]
+    kb-013 score=2.79 matched=['delivery'] signals=[] excluded=address task not asked
+25. Can you deliver to 42 Park Street, Kolkata?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['delivery', 'park', 'street', 'kolkata'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+    kb-004 score=2.79 matched=['delivery'] signals=[]
+26. I got an email: 20% off on all cold brew packs, is that offer real?
+  route=retrieval evidence=['kb-016', 'kb-017', 'kb-015'] health=[] tracking=False order_id=None
+  sent='I got an email: 20% off on all cold brew packs, is that offer real?'
+  terms=['email', 'coldbrew', 'pack', 'offer', 'real'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=4.74 matched=['coldbrew', 'pack'] signals=[]
+    kb-017 score=4.74 matched=['coldbrew', 'pack'] signals=[]
+    kb-012 score=3.20 matched=['email'] signals=[] excluded=one incidental word only
+    kb-015 score=2.79 matched=['offer'] signals=[]
+27. Is the 6-pack @ 499 still available?
+  route=retrieval evidence=['kb-016', 'kb-017'] health=[] tracking=False order_id=None
+  sent='Is the 6-pack @ 499 still available?'
+  terms=['pack', 'available'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-016 score=2.79 matched=['pack'] signals=[]
+    kb-017 score=2.79 matched=['pack'] signals=[]
+28. It was delivered on 2026-12-01, how long can I keep it in the fridge?
+  route=retrieval evidence=['kb-001', 'kb-002', 'kb-004'] health=[] tracking=False order_id=None
+  sent='It was delivered on 2026-12-01, how long can I keep it in the fridge?'
+  terms=['delivery', 'storage', 'refrigerated'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-001 score=7.30 matched=['refrigerated', 'storage'] signals=['duration']
+    kb-002 score=4.79 matched=['refrigerated'] signals=['duration']
+    kb-004 score=4.79 matched=['delivery'] signals=['duration']
+    kb-013 score=2.79 matched=['delivery'] signals=[] excluded=address task not asked
+29. Do you offer bulk orders for 100-150 people?
+  route=retrieval evidence=['kb-015', 'kb-014', 'kb-012'] health=[] tracking=False order_id=None
+  sent='Do you offer bulk orders for 100-150 people?'
+  terms=['offer', 'bulk', 'order', 'people'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+    kb-012 score=2.50 matched=['order'] signals=[]
+    kb-013 score=2.50 matched=['order'] signals=[]
+30. I usually drink it at night.In the morning is it still fresh?
+  route=retrieval evidence=['kb-001'] health=[] tracking=False order_id=None
+  sent='I usually drink it at night.In the morning is it still fresh?'
+  terms=['usually', 'drink', 'night', 'finish'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-001 score=3.20 matched=['finish'] signals=[]
+31. Classic zyada strong hai ya Hazelnut?
+  route=clarify evidence=[] health=[] tracking=False order_id=None
+  terms=['classic', 'zyada', 'strength', 'hazelnut'] products=['classic', 'hazelnut'] corrections={} supported=True ambiguous_product=False
+    kb-016 score=3.20 matched=['classic'] signals=[] excluded=product name or type only
+    kb-017 score=3.20 matched=['hazelnut'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+    kb-007 score=2.79 matched=['strength'] signals=[]
+32. Which tastes stronger, Classic or Hazelnut?
+  route=retrieval evidence=['kb-007'] health=[] tracking=False order_id=None
+  sent='Which tastes stronger, Classic or Hazelnut?'
+  terms=['taste', 'strength', 'classic', 'hazelnut'] products=['classic', 'hazelnut'] corrections={} supported=True ambiguous_product=False
+    kb-007 score=5.99 matched=['strength', 'taste'] signals=[]
+    kb-016 score=3.20 matched=['classic'] signals=[] excluded=product name or type only
+    kb-017 score=3.20 matched=['hazelnut'] signals=[] excluded=product name or type only
+    kb-010 score=2.79 matched=['strength'] signals=[]
+33. Is the cold brew still fresh after the offer date?
+  route=retrieval evidence=['kb-001', 'kb-015', 'kb-014'] health=[] tracking=False order_id=None
+  sent='Is the cold brew still fresh after the offer date?'
+  terms=['coldbrew', 'finish', 'offer', 'date'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=5.14 matched=['coldbrew', 'finish'] signals=[]
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only
+34. I moved to a new flat, can you deliver there?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='I moved to a new flat, can you deliver there?'
+  terms=['moved', 'new', 'flat', 'delivery'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+    kb-004 score=2.79 matched=['delivery'] signals=[]
+35. Do you deliver on Sundays?
+  route=retrieval evidence=['kb-013', 'kb-004'] health=[] tracking=False order_id=None
+  sent='Do you deliver on Sundays?'
+  terms=['delivery', 'sunday'] products=[] corrections={} supported=True ambiguous_product=False
+    kb-013 score=2.79 matched=['delivery'] signals=[]
+    kb-004 score=2.79 matched=['delivery'] signals=[]
+36. When does the cold brew discount expire?
+  route=retrieval evidence=['kb-001'] health=[] tracking=False order_id=None
+  sent='When does the cold brew discount expire?'
+  terms=['coldbrew', 'offer', 'finish'] products=['coldbrew'] corrections={} supported=True ambiguous_product=False
+    kb-001 score=7.14 matched=['coldbrew', 'finish'] signals=['duration']
+    kb-015 score=2.79 matched=['offer'] signals=[]
+    kb-014 score=2.79 matched=['offer'] signals=[]
+    kb-005 score=1.94 matched=['coldbrew'] signals=[] excluded=product name or type only

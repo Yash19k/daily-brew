@@ -87,3 +87,36 @@ The concept table is therefore also the curated domain vocabulary. A missing syn
 
 **Review.** A separate regression pass (test_regression.py) found 7 production bugs. An independent reviewer found 5 important confirmed defects in routing, identifiers, publishing and resume, plus smaller issues and test gaps. Every finding was reproduced before it was fixed, and every fix has a test that fails without it. The fixes are the `fix:` commits after the regression tests.
 
+
+## Closeout (2026-12-14, after the owner's Phase 2 review)
+
+The owner reviewed Phase 2 and asked for focused corrections, without an architecture redesign. The before and after traces for the frozen 15 and for 20 closeout development cases are in [evidence/phase2-closeout-trace.txt](../evidence/phase2-closeout-trace.txt). DECISIONS.md holds the decision records.
+
+**Owner decisions.**
+- The wider health list is approved (ADR-046).
+- Health plus a factual question gets the referral only. The usefulness trade-off is in ADR-047.
+- kb-013 is no longer sent with ordinary delivery-time questions (ADR-038). This answers "Not done" under R2 above. Q10 now sends kb-004 only.
+
+**Corrections.**
+- **Task entries** (`retrieval.TASKS`). On a delivery-time question (the *duration* concept), the address-change entry is evidence only when the question also has *address*, the *change* concept or *instead*. Other delivery questions ("Can you deliver to my office?", "I moved to a new flat, can you deliver there?") keep it. A first version that needed a cue word on every question was rejected after the correctness review: it lost kb-013 for those destination questions.
+- **Offer validity** (`retrieval.OFFER_TIME`). With an offer term in the question, *expire*, *valid*, *till*, *date* and *finish* ask whether the offer is current, unless the question names a product type or a freshness-only word (*fresh*, *stale*, *spoil*, *shelf*). "What is the last date to use the coupon?" now ranks kb-015 first, not kb-001.
+- **Strength comparisons** (`retrieval.strength_unclear`). A strength comparison that names neither caffeine nor taste ("Is cold brew stronger than instant?", "Classic zyada strong hai ya Hazelnut?") asks "caffeine content or flavour?" and makes no model call. Naming caffeine sends kb-005. Naming taste ("in flavour", *tastes*, *bitter*, *bold*) is answered.
+- **Freezing.** "Can I freeze cold brew?" stays `unsupported`. The owner accepts that as a valid uncertainty reply (ADR-041).
+- **Redaction** (ADR-042):
+  - Disguised emails ("at the rate", "(at)", "dot com"), identifiers typed with gaps, self-introductions and sign-offs with a capitalised name, and addresses that run into a following question are redacted.
+  - Dates (including ISO 2026-12-01 and "Dec 10 2026"), ranges (100-150) and prices ("@ 499") are kept.
+  - `routing.leftover_personal` keeps text off the network when it still shows an @ sign that is not a price, a disguised webmail address, a labelled contact value that looks like a handle (letters with digits, or a dot or underscore inside), spelled-out digits (English or Hindi), or a street address. The customer is asked to resend without them.
+  - `tools/trace.py` prints `sent=`.
+- **No new synonyms** (ADR-043). `CONCEPTS` is unchanged.
+
+**Remaining misses.** These are development cases; see the evidence file and docs/HANDOFF.md §5.
+- "Do you deliver on Sundays?" and "Can you deliver to Dubai?" still get kb-013, because they are delivery questions without a duration.
+- "When does the cold brew discount expire?" reads as freshness (kb-001 only), because a product type blocks the offer rule.
+- "Is the coupon still valid if my cold brew is stale?" sends the coupon entry only.
+- "Which is cheaper, Classic or Hazelnut?" is `unsupported` (unchanged from Phase 2).
+- "Is your cold brew strong?" (no comparison) is not clarified.
+- Off-topic questions that share one concept word still reach the model.
+- Names written in lower case, names after other phrasings, and addresses without a number or a known street word are not caught.
+- The leftover check withholds some harmless messages ("Deliver to Flat 302" is withheld, though it is not enough to identify anyone). The owner asked for that side: "If personal information cannot be confidently removed, avoid sending it externally."
+
+Generalisation still needs the owner's held-out set, run after the code freeze.
