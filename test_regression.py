@@ -6,7 +6,8 @@ by a distinctive phrase of their text, never by ID. Three kinds of case are kept
 - the frozen 15 (eval/questions.txt; this test may read eval/, production code never does);
 - the Phase 1 weaknesses Q5, Q10 and Q11 (evidence/phase1-probe-before-phase2.txt);
 - development cases (not held out): phrasings written for this file, deliberately unlike the frozen wording.
-A production bug found here is a failing test marked @unittest.expectedFailure, with the bug named beside it.
+A production bug found here is first committed as a failing test marked @unittest.expectedFailure, then
+the marker is removed in the commit that fixes it; "Fixed:" docstrings name the original bug.
 """
 import contextlib, io, json, math, random, re, shutil, tempfile, unittest
 from pathlib import Path
@@ -306,9 +307,8 @@ class IdIndependenceTest(OfflineTest):
             self.assertIn('₹570', decided['kb'])
             self.assertNotIn('₹594', decided['kb'])
 
-    @unittest.expectedFailure
     def test_near_tie_in_coverage_does_not_fall_to_ids(self):
-        """BUG retrieval.rank: coverage is rounded to 3 places before sorting, so the KB ID picks the third slot."""
+        """Fixed: retrieval.rank: coverage is rounded to 3 places before sorting, so the KB ID picks the third slot."""
         question = 'Where do I find a filter?'  # development case; recipe 0.08677 and order number 0.08696 -> 0.087
         self.assertEqual(outcome(question, COPIES['reversed']), outcome(question, ROOT))
 
@@ -367,7 +367,7 @@ class DevelopmentCaseTest(OfflineTest):
                     self.assertEqual([f for f in fragments if f in sent], [])
         self.assertTrue(sdk.requests)  # most cases did reach the (fake) model
 
-    # Known production bugs: each test states the correct behaviour and is expected to fail until fixed.
+    # Production bugs this file found, now fixed: each test states the correct behaviour.
     def test_status_complaint_with_an_inline_order_number_is_tracking(self):
         """Fixed: routing.detect: "[order number]" between "my order" and "is late" breaks the tracking pattern."""
         sdk = self.fake_sdk(fake_response(fake_usage()))  # also "my parcel 4471 is delayed", "order no. 77310 is stuck"
@@ -375,29 +375,24 @@ class DevelopmentCaseTest(OfflineTest):
         self.assertEqual((row['route'], row['provider_calls'], sdk.requests), ('tracking', 0, []))
         self.assertIn('77310', row['answer'])
 
-    @unittest.expectedFailure
     def test_bottle_size_question_is_answered(self):
-        """BUG retrieval.rank: "size" maps to 'ml', then excluded as a unit word only (also "kitne ml ki bottle")."""
+        """Fixed: retrieval.rank: "size" maps to 'ml', then excluded as a unit word only (also "kitne ml ki bottle")."""
         self.check([case('What size are the bottles?', 'retrieval', also=(CAFFEINE,))])
 
-    @unittest.expectedFailure
     def test_hinglish_price_without_a_flavour_asks_which_one(self):
-        """BUG retrieval: "kitne ka hai" (what does it cost) is no price cue, so both products go to the model."""
+        """Fixed: retrieval: "kitne ka hai" (what does it cost) is no price cue, so both products go to the model."""
         self.check([case('pack kitne ka hai?', 'clarify')])
 
-    @unittest.expectedFailure
     def test_swapped_letters_are_corrected(self):
-        """BUG retrieval.read_query: "strian" scores 0.83 against "strain", under the 0.85 cutoff: refused."""
+        """Fixed: retrieval.read_query: "strian" scores 0.83 against "strain", under the 0.85 cutoff: refused."""
         self.check([case('how do i strian my cold brew', 'retrieval', also=(FILTER,))])
 
-    @unittest.expectedFailure
     def test_which_flavours_is_answered_from_the_product_entries(self):
-        """BUG retrieval vocabulary: "flavour" is in no KB entry, so the product list question is refused."""
+        """Fixed: retrieval vocabulary: "flavour" is in no KB entry, so the product list question is refused."""
         self.check([case('Which flavours do you sell?', 'retrieval', also=(CLASSIC, HAZELNUT))])
 
-    @unittest.expectedFailure
     def test_hinglish_apply_a_coupon_reaches_the_apply_entry(self):
-        """BUG retrieval.CONCEPTS: Hinglish "lagaye" (apply) is unmapped; the apply-code entry is dropped."""
+        """Fixed: retrieval.CONCEPTS: Hinglish "lagaye" (apply) is unmapped; the apply-code entry is dropped."""
         self.check([case('coupon kaise lagaye aur delivery kitne din mein hoti hai?', 'retrieval',
                          also=(APPLY, TIMELINE))])
 

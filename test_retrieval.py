@@ -332,11 +332,11 @@ class NegativeTest(unittest.TestCase):
         self.assertEqual(row(result, HAZELNUT)['excluded'], 'product name or type only')
         self.assertIn('hazelnut', result['entity_terms'])
 
-    def test_one_incidental_word_or_a_unit_word_is_not_evidence(self):
+    def test_one_incidental_word_or_a_time_word_is_not_evidence(self):
         for question, entry, reason in [('Which football team won the league last season?', TIMELINE,
                                          'one incidental word only'),        # "team" is from "support team"
                                         ('Which paper should I read today?', FILTERING, 'one incidental word only'),
-                                        ('I ordered last week', COLD_STORAGE, 'unit word only')]:
+                                        ('I ordered last week', COLD_STORAGE, 'time word only')]:
             with self.subTest(question=question):
                 result = ask(question)
                 self.assertEqual((result['supported'], result['evidence']), (False, []))
@@ -347,6 +347,21 @@ class NegativeTest(unittest.TestCase):
                                    ('pin code 400001', TIMELINE),
                                    ('Is sunlight bad for beans?', BEAN_STORAGE),
                                    ('How do I use a paper filter?', FILTERING)]:
+            with self.subTest(question=question):
+                self.assertIn(expected, ask(question)['evidence'])
+
+    def test_review_findings(self):
+        # Independent review: a clause naming only a product inherits the question's other words.
+        for question, clauses in [('How do I store beans and instant coffee?', ['How do I store beans', 'instant coffee']),
+                                  ('How do I store instant coffee and beans?', ['How do I store instant coffee', 'beans'])]:
+            with self.subTest(question=question):
+                evidence = ask(question, clauses)['evidence']
+                self.assertTrue({BEAN_STORAGE, INSTANT_STORAGE} <= set(evidence), evidence)
+                self.assertNotIn(CAFFEINE, evidence)
+        self.assertEqual(ask('When do orders ship?')['evidence'][0], TIMELINE)           # "when do" asks for a time
+        self.assertNotIn(entry_with('food, not medicine'), ask("I'm expecting my order tomorrow")['evidence'])
+        for question, expected in [('What size is the Classic bottle?', CLASSIC), ('How big is one bottle?', CAFFEINE),
+                                   ('How many ml is the hazelnut?', HAZELNUT)]:
             with self.subTest(question=question):
                 self.assertIn(expected, ask(question)['evidence'])
 

@@ -19,6 +19,7 @@ import catalog
 ROOT = Path(__file__).resolve().parent
 TYPES = ('coldbrew', 'instant', 'bean')      # product types: cold brew bottles, instant coffee, beans
 UNIT_TERMS = {'day', 'hour', 'week', 'month', 'ml'}  # measurement words; the signals read the numbers
+TIME_TERMS = UNIT_TERMS - {'ml'}  # a bare time word is no evidence; "size" or "ml" is a product attribute
 SIGNAL_BONUS = 2.0      # about one mid-IDF term: a term in 4-5 of 17 entries weighs 2.3-2.5
 KEEP_RATIO = 0.5        # keep entries scoring at least half the top score
 MAX_EVIDENCE = 3
@@ -38,7 +39,7 @@ CONCEPTS = {
     'address': 'pata', 'pincode': 'postcode zipcode',
     'change': 'changed changing badalna badalni badlo badal update modify wrong edit fix',
     'price': 'cost mrp rate rupee rs inr daam keemat kimat priced pricing',
-    'ml': 'size volume litre liter millilitre milliliter',
+    'ml': 'size volume big litre liter millilitre milliliter',
     'ingredient': 'contain containing sugar sweetened sweet sweetener preservative additive dala daala',
     'offer': 'coupon discount promo promocode voucher code deal',
     'current': 'now currently abhi live active',
@@ -50,8 +51,8 @@ CONCEPTS = {
     'add': 'adding added mix mixing mixed milana milane',
     'dilution': 'dilute diluted diluting', 'strength': 'strong stronger kadak', 'steep': 'steeping steeped',
     'caffeine': 'caffeinated decaf', 'milk': 'doodh', 'home': 'ghar', 'order': 'parcel',
-    'number': 'id', 'pack': 'packet box carton', 'apply': 'redeem',
-    'pregnancy': 'pregnant expecting', 'medication': 'medicine meds tablet pill prescription dawai',
+    'number': 'id', 'pack': 'packet box carton', 'apply': 'redeem lagaye lagana lagau lagaun',
+    'product': 'flavour flavor variant variety range', 'pregnancy': 'pregnant', 'medication': 'medicine meds tablet pill prescription dawai',
     'coldbrew': 'bottle',
 }
 SYNONYMS = {word: target for target, words in CONCEPTS.items() for word in words.split()}
@@ -76,6 +77,7 @@ PHRASES = [  # applied before tokenising
     (r'\bpin[\s-]*codes?\b', ' pincode '),                  # postal code, not a discount code
     (r'\b(?:pata\s+(?:nahi|nahin|nhi)|(?:nahi|nahin|nhi)\s+pata)\b', ' '),  # "don't know", not "address"
     (r'\bmade\s+(?:of|from|with)\b', ' ingredient '),       # bare "made" means brewing
+    (r'\bkitn[aie]\s+k[aie]\b', ' price '),                  # Hinglish "kitne ka hai": how much does it cost
     (r'\blast(?=\s+(?:night|week|weekend|month|year|season|time|order)s?\b)', ' '),  # "last week" is past, not "lasts"
     (r'₹', ' rupee '), (r'°\s*c\b', ' celsius '),
 ]
@@ -85,7 +87,7 @@ TIME = r'(?:days?|hours?|weeks?|months?|time|din|dino|ghante|hafte|mahine|samay|
 HOW_MUCH = r'\b(?:how (?:much|many)|kitn[aie])'
 SIGNALS = {
     'duration': (r'\bhow (?:long|soon|quickly|fast)\b|' + HOW_MUCH + r' ' + TIME + r'\b'
-                 r'|\bwhen will\b|\b(?:by|until) when\b|\bkab\b',
+                 r'|\bwhen (?:will|would|do|does|can)\b|\b(?:by|until) when\b|\bkab\b',
                  NUM + r'(?:business\s+)?(?:days?|hours?|weeks?|months?)\b'),
     'temperature': (r'\bhow cold\b|\bdegrees?\b|\btemperature\b|\btemp\b|\bcelsius\b|°', NUM + r'°\s*c\b'),
     'amount': (HOW_MUCH + r'\b(?!\s+(?:' + TIME + r'|degrees?)\b)', r'\d+\s*(?:mg|ml)\b|×\s*\d+|₹\s*\d+'),
@@ -171,16 +173,29 @@ def build_index(entries, prods):
     }
 
 
+def swapped(word, spellings):
+    """The known spelling that word becomes by swapping two neighbouring letters ("strian" -> "strain"), or None."""
+    for i in range(len(word) - 1):
+        candidate = word[:i] + word[i + 1] + word[i] + word[i + 2:]
+        if candidate in spellings:
+            return candidate
+    return None
+
+
 def read_query(text, index):
     """Query terms (unknown words of 5+ letters corrected to a close known spelling) and the corrections."""
     found, fixes = [], {}
+    known = set(index['spellings'])
     for token in tokens(text):
         word = concept(token)
         if word and word not in index['known'] and len(token) >= FIX_MIN_LEN and token.isalpha():
-            match = difflib.get_close_matches(stem(token), index['spellings'], n=1, cutoff=FIX_CUTOFF)
+            match = swapped(token, known) or swapped(stem(token), known)
+            if not match:
+                close = difflib.get_close_matches(stem(token), index['spellings'], n=1, cutoff=FIX_CUTOFF)
+                match = close[0] if close else None
             if match:
-                fixes[token] = match[0]
-                word = concept(match[0])
+                fixes[token] = match
+                word = concept(match)
         if word and word not in found:
             found.append(word)
     return found, fixes
@@ -225,20 +240,23 @@ def rank(words, kinds, flavours, types, index):
         reason = exclusion(entry_id, flavours, types, index)
         if not reason and asks_content and not topical:
             reason = 'product name or type only'
-        elif not reason and asks_content and not content:
-            reason = 'unit word only'
+        elif not reason and asks_content and topical and set(topical) <= TIME_TERMS:
+            reason = 'time word only'
         elif not reason and len(content) == 1 and content[0] not in CONCEPTS and topical == matched:
             reason = 'one incidental word only'   # e.g. "team" from "support team": no curated concept, no product
-        rows.append({'id': entry_id, 'score': round(weight + SIGNAL_BONUS * len(signals), 3),
+        rows.append({'id': entry_id, 'score': weight + SIGNAL_BONUS * len(signals),
                      'matched': matched, 'signals': signals, 'excluded': reason,
-                     'coverage': round(weight / index['coverage_total'][entry_id], 3)})
-    rows.sort(key=lambda r: (-r['score'], -r['coverage'], r['id']))
-    return rows
+                     'coverage': weight / index['coverage_total'][entry_id]})
+    rows.sort(key=lambda r: (-r['score'], -r['coverage'], r['id']))  # exact values: rounding could leave the ID to decide
+    return [dict(r, score=round(r['score'], 3), coverage=round(r['coverage'], 3)) for r in rows]
 
 
-def best_for_clause(clause, flavours, types, index):
-    """The top qualifying entry for one clause; a clause naming no flavour or type inherits the question's."""
+def best_for_clause(clause, flavours, types, index, inherited=()):
+    """The top qualifying entry for one clause. A clause naming no flavour or type inherits the question's;
+    a clause naming only products ("and instant coffee?") inherits the question's other words."""
     words, _ = read_query(clause, index)
+    if words and all(w in index['entities'] for w in words):
+        words += [w for w in inherited if w not in words]
     named, named_types = context(words, index)
     rows = rank(words, wanted(clause, words), named or flavours, named_types or types, index)
     return next((r['id'] for r in rows if not r['excluded']), None)
@@ -253,7 +271,7 @@ def select(question, entries, products, clauses=None):
     ok = [r for r in rows if not r['excluded']]
     evidence = []
     for clause in clauses or []:
-        best = best_for_clause(clause, flavours, types, index)
+        best = best_for_clause(clause, flavours, types, index, [w for w in words if w not in index['entities']])
         if best and best not in evidence and len(evidence) < MAX_EVIDENCE:
             evidence.append(best)
     for row in ok:
