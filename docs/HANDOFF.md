@@ -127,9 +127,7 @@ Measurement:
 - The OpenAI model default `gpt-5.4-nano` is deprecated and shuts down on 2027-04-01 (docs/SOURCES.md).
 
 Owner-only items (DECISIONS.md "Open decisions needing the owner"):
-- the reason for choosing Part A over Part C;
 - a review of the AI-drafted KB entries kb-006–kb-015;
-- the three AI incidents in AI_NOTES.md;
 - session-log export to `ai-logs/`;
 - the held-out set;
 - the Phase 4 live runs and 30 grades (docs/PHASE4-RUN.md), then Phase 5 (docs/PHASE5.md);

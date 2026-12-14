@@ -102,13 +102,12 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 
 | Item | Question for the owner | Entry |
 | --- | --- | --- |
-| Personal reasoning | Why did you choose Part A over Part C? Only you can write this, in AI_NOTES.md. | ADR-001 |
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
 | Phase 4 live run | Re-check Gemini's terms, prices and free quota on the day; confirm no billing account; then run the smoke and paired commands in docs/PHASE4-RUN.md and grade all 30 answers yourself. | ADR-053, ADR-054 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
 | Phase 3 review | Review the built storefront, including ADR-052's departure from CLAUDE.md's "plain CSS and JS" (Vite, three.js, a committed bundle). | ADR-051, ADR-052 |
 | Phase 2 closeout | Review the closeout corrections; HANDOFF §1 records them as not yet reviewed by you. | ADR-038 to ADR-047 |
-| AI incidents and logs | Choose and write three verified AI incidents in AI_NOTES.md (candidates with evidence: docs/PHASE5.md). Export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
+| AI logs | AI_NOTES.md was completed by the owner on 2026-12-15 (three incidents; the independent choice is the kb-013 rule, ADR-038, instead of Part A over Part C). Still open: export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
 | Offer dates | `config/offer.json` ends at 2027-01-01 00:00 +05:30. After that a reviewer sees no banner unless the dates change; changing them is your decision, not a demo trick. | ADR-051 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
 | Chat widget | Merged to `main` at your request on 2026-12-15. Still open: whether its free-tier model check, which you did not ask for, should stay, and whether the Markdown renderer (elements built one by one with text inside, never `innerHTML`) meets your "render with textContent" rule. | ADR-056, ADR-057 |
