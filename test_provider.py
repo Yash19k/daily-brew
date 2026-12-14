@@ -2,7 +2,7 @@
 
 Every key, model, price and response here is fake. No test may open a network connection.
 """
-import contextlib, io, json, math, os, shutil, socket, subprocess, sys, tempfile, unittest
+import ast, contextlib, io, json, math, os, shutil, socket, subprocess, sys, tempfile, unittest
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -116,6 +116,15 @@ class OfflineTest(unittest.TestCase):
             result = baseline.call_llm(SYSTEM, USER)
         return result, err.getvalue()
 
+    def assert_failure_recorded(self, error, error_name):
+        """Call once, expect error, and check both the recorder and the one stderr trace line."""
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(error):
+            baseline.call_llm(SYSTEM, USER)
+        self.assertEqual(len(provider.CALLS), 1)
+        self.assertEqual(provider.CALLS[0]['error'], error_name)
+        self.assertEqual(err.getvalue().splitlines(), ['provider-call ' + json.dumps(provider.CALLS[0])])
+
 class NetworkGuardTest(OfflineTest):
     def test_guard_blocks_every_connection_route(self):
         before = len(NETWORK_ATTEMPTS)
@@ -130,26 +139,38 @@ class NetworkGuardTest(OfflineTest):
         del NETWORK_ATTEMPTS[before:]  # remove only this self-test's intentional attempts
 
 IMPORT_CHECK = r'''
-import socket, sys
+import os, socket, sys
 def refuse(*args, **kwargs):
     raise SystemExit('import tried the network or .env')
 sys.addaudithook(lambda event, args: event == 'open' and str(args[0]).endswith('.env') and refuse())
 socket.socket.connect = socket.socket.connect_ex = socket.create_connection = socket.getaddrinfo = refuse
 import baseline, provider
-print(provider.CALLS)
+print(provider.CALLS, sorted(k for k in os.environ if k.startswith('OPENAI_')))
 '''
 
 class ProviderTest(OfflineTest):
     def test_import_needs_no_key_file_or_network(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith('OPENAI_')}
-        child = subprocess.run([sys.executable, '-X', 'utf8', '-c', IMPORT_CHECK], cwd=ROOT, env=env,
-                               capture_output=True, text=True, timeout=120)
+        with tempfile.TemporaryDirectory() as tmp:  # a copy beside a real .env, so reading it at import would show
+            for name in ('baseline.py', 'provider.py'):
+                shutil.copyfile(ROOT / name, Path(tmp) / name)
+            (Path(tmp) / '.env').write_text(f'OPENAI_API_KEY={FAKE_KEY}\nOPENAI_MODEL={FAKE_MODEL}\n', encoding='utf-8')
+            child = subprocess.run([sys.executable, '-X', 'utf8', '-c', IMPORT_CHECK], cwd=tmp, env=env,
+                                   capture_output=True, text=True, timeout=120)
         self.assertEqual(child.returncode, 0, child.stderr)
-        self.assertEqual(child.stdout.strip(), '[]')
+        self.assertEqual(child.stdout.strip(), '[] []')
+
+    def test_results_file_is_written_as_utf8(self):
+        # Without encoding="utf-8", Windows writes cp1252 and the run fails on the rupee sign after the paid calls.
+        tree = ast.parse((ROOT / 'baseline.py').read_text(encoding='utf-8'))
+        opens = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'open'
+                 and node.args and getattr(node.args[0], 'value', None) == 'results_baseline.json']
+        self.assertEqual(len(opens), 1)
+        self.assertEqual({k.arg: getattr(k.value, 'value', None) for k in opens[0].keywords}.get('encoding'), 'utf-8')
 
     def test_answer_sends_every_kb_entry_exactly_once(self):
         sdk = self.fake_sdk(fake_response(fake_usage()))
-        with contextlib.chdir(ROOT):
+        with contextlib.chdir(ROOT), contextlib.redirect_stderr(io.StringIO()):
             result = baseline.answer(USER)
             expected_prompt = baseline.SYSTEM_PROMPT.format(kb=baseline.load_kb())
         self.assertEqual(set(result), {'question', 'answer', 'input_tokens', 'output_tokens', 'latency_s'})
@@ -185,13 +206,16 @@ class ProviderTest(OfflineTest):
         self.fake_sdk(fake_response(fake_usage(input_tokens=1200, output_tokens=40, cached=0, cache_write=0)))
         result, err = self.call_llm()
         self.assertEqual(result, ('fake answer', 1200, 40))
-        self.assertEqual(err, '')
         self.assertEqual(provider.CALLS, [dict(
             requested_model=FAKE_MODEL, model_id=RETURNED_MODEL, response_id='resp_fake_001', status='completed',
             incomplete_reason=None, input_tokens=1200, cached_input_tokens=0, cache_write_tokens=0,
             output_tokens=40, error=None)])
         self.assertIs(type(provider.CALLS[0]['cached_input_tokens']), int)  # a verified 0, not None or False
         self.assertNotIn(FAKE_KEY, repr(provider.CALLS))
+        # One trace line, so a caller that discards CALLS (baseline.py) still keeps the returned model ID.
+        self.assertEqual(err.splitlines(), ['provider-call ' + json.dumps(provider.CALLS[0])])
+        self.assertIn(RETURNED_MODEL, err)
+        self.assertNotIn(FAKE_KEY, err)
 
     def test_cached_tokens_stay_inside_total_input(self):
         self.fake_sdk(fake_response(fake_usage(input_tokens=1500, output_tokens=60, cached=1152)))
@@ -215,12 +239,28 @@ class ProviderTest(OfflineTest):
 
     def test_timeout_propagates_once_and_is_recorded(self):
         sdk = self.fake_sdk(error=APITimeoutError('fake timeout'))
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(APITimeoutError):
-            baseline.call_llm(SYSTEM, USER)
+        self.assert_failure_recorded(APITimeoutError, 'APITimeoutError')
         self.assertEqual(len(sdk.requests), 1)
-        self.assertEqual(len(provider.CALLS), 1)
-        self.assertEqual(provider.CALLS[0]['error'], 'APITimeoutError')
         self.assertEqual([provider.CALLS[0][k] for k in TOKEN_KEYS], [None] * 4)
+
+    def test_failed_or_empty_response_raises_and_is_recorded(self):
+        # A response that arrived but holds no usable answer must never become a stored empty answer.
+        for status, text in (('failed', ''), ('cancelled', 'fake text'), (None, 'fake text'),
+                             ('completed', ''), ('completed', None), ('incomplete', '')):
+            with self.subTest(status=status, text=text):
+                provider.CALLS.clear()
+                self.fake_sdk(fake_response(fake_usage(), text=text, status=status))
+                self.assert_failure_recorded(provider.ProviderError, 'ProviderError')
+                self.assertEqual(provider.CALLS[0]['status'], status)
+                self.assertEqual(provider.CALLS[0]['input_tokens'], 1200)  # billed usage is still kept
+        self.assertTrue(issubclass(provider.ProviderError, RuntimeError))
+
+    def test_error_after_the_response_is_recorded(self):
+        response = fake_response(fake_usage())
+        del response.output_text  # e.g. an SDK or response shape change
+        self.fake_sdk(response)
+        self.assert_failure_recorded(AttributeError, 'AttributeError')
+        self.assertEqual(provider.CALLS[0]['model_id'], RETURNED_MODEL)
 
     def test_missing_credentials_raise_before_any_client(self):
         sdk = self.fake_sdk(fake_response(fake_usage()))
@@ -262,17 +302,31 @@ class ProviderTest(OfflineTest):
         self.assertEqual([c['api_key'] for c in sdk.client_kwargs], [FAKE_KEY, FAKE_KEY])
         self.assertEqual([r['model'] for r in sdk.requests], ['fake-model-from-file', FAKE_MODEL])
 
+    def test_env_file_syntax(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / '.env'
+            env_file.write_text(
+                '﻿# comment line\n\n'
+                'export OPENAI_MODEL=fake-model-from-file\n'
+                'INPUT_USD_PER_MILLION=0.20  # synthetic, per 1M\n'
+                f'OPENAI_API_KEY="{FAKE_KEY}"  # quoted, then a comment\n'
+                "PRICE_SOURCE='https://example.invalid/pricing #top'\n"
+                'FX_SOURCE=https://example.invalid/fx#today\n'
+                'BROKEN="unterminated\n'
+                'NO_EQUALS_SIGN\n', encoding='utf-8')
+            self.assertEqual(provider.read_env_file(env_file), {
+                'OPENAI_MODEL': 'fake-model-from-file', 'INPUT_USD_PER_MILLION': '0.20', 'OPENAI_API_KEY': FAKE_KEY,
+                'PRICE_SOURCE': 'https://example.invalid/pricing #top', 'FX_SOURCE': 'https://example.invalid/fx#today',
+                'BROKEN': '"unterminated'})
+
     def test_incomplete_response_is_returned_and_flagged(self):
-        for status, reason in (('incomplete', 'max_output_tokens'), (None, None)):
-            with self.subTest(status=status):
-                provider.CALLS.clear()
-                self.fake_sdk(fake_response(fake_usage(), text='fake truncated ans', status=status, reason=reason))
-                (text, _, _), err = self.call_llm()
-                self.assertEqual(text, 'fake truncated ans')
-                self.assertEqual([provider.CALLS[0][k] for k in ('status', 'incomplete_reason')], [status, reason])
-                self.assertTrue(err.strip(), 'no stderr warning')
-                if status:
-                    self.assertIn(status, err)
+        self.fake_sdk(fake_response(fake_usage(), text='fake truncated ans', status='incomplete',
+                                    reason='max_output_tokens'))
+        (text, _, _), err = self.call_llm()
+        self.assertEqual(text, 'fake truncated ans')
+        self.assertEqual([provider.CALLS[0][k] for k in ('status', 'incomplete_reason', 'error')],
+                         ['incomplete', 'max_output_tokens', None])
+        self.assertIn('warning: response incomplete (max_output_tokens)', err)
 
     def test_recorder_is_one_list_growing_once_per_request(self):
         calls = provider.CALLS

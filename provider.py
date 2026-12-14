@@ -3,7 +3,10 @@
 Importing this module needs no key, reads no file and opens no connection.
 Settings are read only when complete() runs: the process environment first,
 then the project .env file. One request per call, finite timeout, no retries.
+Every attempted request prints one 'provider-call {json}' line to stderr, so a
+run whose caller discards CALLS (baseline.py) still keeps the returned model ID.
 """
+import json
 import os
 import sys
 from pathlib import Path
@@ -28,16 +31,30 @@ class MissingCredentials(RuntimeError):
     """Raised before any request when the key or model is not configured."""
 
 
+class ProviderError(RuntimeError):
+    """Raised when a response arrives without a usable answer (failed status or empty text)."""
+
+
 def read_env_file(path):
-    """Read KEY=VALUE lines. Blank lines and # comments are ignored."""
+    """Read KEY=VALUE lines. Skips blanks and # comments; accepts an 'export ' prefix.
+
+    A value in matching quotes is taken literally. An unquoted value ends at ' #'.
+    An unmatched quote is kept, so a broken line fails visibly instead of being repaired.
+    """
     values = {}
     if not path.is_file():
         return values
     for line in path.read_text(encoding='utf-8-sig').splitlines():
         line = line.strip()
-        if line and not line.startswith('#') and '=' in line:
-            key, value = line.split('=', 1)
-            values[key.strip()] = value.strip().strip('"').strip("'")
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key, value = key.strip().removeprefix('export ').strip(), value.strip()
+        if value[:1] in ('"', "'") and value.count(value[0]) >= 2:
+            value = value[1:value.index(value[0], 1)]
+        else:
+            value = value.split(' #', 1)[0].strip()
+        values[key] = value
     return values
 
 
@@ -54,7 +71,9 @@ def complete(system, user):
     """Send one request. Return (answer_text, input_tokens, output_tokens).
 
     Token counts are None when the provider omits usage, never a guessed 0.
-    Exceptions, including timeouts, propagate after being recorded.
+    An 'incomplete' answer is returned with a warning. Any other status except
+    'completed', or empty text, raises ProviderError. Every exception, including
+    a timeout, is recorded in CALLS and the trace line before it propagates.
     """
     api_key, model = settings()
     if openai is None:
@@ -68,22 +87,27 @@ def complete(system, user):
             response = client.responses.create(
                 model=model, instructions=system, input=user, store=False,
                 reasoning={'effort': 'none'}, max_output_tokens=MAX_OUTPUT_TOKENS)
+        usage = getattr(response, 'usage', None)
+        details = getattr(usage, 'input_tokens_details', None)
+        record.update(
+            model_id=getattr(response, 'model', None),
+            response_id=getattr(response, 'id', None),
+            status=getattr(response, 'status', None),
+            incomplete_reason=getattr(getattr(response, 'incomplete_details', None), 'reason', None),
+            input_tokens=getattr(usage, 'input_tokens', None),
+            cached_input_tokens=getattr(details, 'cached_tokens', None),
+            cache_write_tokens=getattr(details, 'cache_write_tokens', None),  # recorded as returned, not priced
+            output_tokens=getattr(usage, 'output_tokens', None))
+        text = response.output_text
+        if record['status'] not in ('completed', 'incomplete') or not text:
+            raise ProviderError(f"no usable answer: status {record['status']}, {len(text or '')} characters")
     except Exception as exc:
         record['error'] = type(exc).__name__
         raise
-    usage = getattr(response, 'usage', None)
-    details = getattr(usage, 'input_tokens_details', None)
-    record.update(
-        model_id=getattr(response, 'model', None),
-        response_id=getattr(response, 'id', None),
-        status=getattr(response, 'status', None),
-        incomplete_reason=getattr(getattr(response, 'incomplete_details', None), 'reason', None),
-        input_tokens=getattr(usage, 'input_tokens', None),
-        cached_input_tokens=getattr(details, 'cached_tokens', None),
-        cache_write_tokens=getattr(details, 'cache_write_tokens', None),  # billed only on newer models
-        output_tokens=getattr(usage, 'output_tokens', None))
-    if record['status'] != 'completed':
-        print(f"warning: response status {record['status']} ({record['incomplete_reason']})", file=sys.stderr)
+    finally:
+        print('provider-call ' + json.dumps(record), file=sys.stderr)
+    if record['status'] == 'incomplete':
+        print(f"warning: response incomplete ({record['incomplete_reason']})", file=sys.stderr)
     if usage is None:
         print('warning: response has no usage; token counts recorded as None', file=sys.stderr)
-    return response.output_text, record['input_tokens'], record['output_tokens']
+    return text, record['input_tokens'], record['output_tokens']
