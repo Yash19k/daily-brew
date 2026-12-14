@@ -51,6 +51,23 @@ Still to do: actual transcripts and measured results.
 
 **Clean setup, tested 2026-12-14 (Windows 11, Python 3.14).** A fresh `git clone`, `python -m venv .venv`, `pip install -r requirements.txt -c constraints.txt`, `check_starter.py`, `catalog.py --check` and `app.py` gave a visible `/products/classic` page 24 s after the clone started; the offline suite then passed in the clone. pip had a warm local cache, so a first install on a new machine downloads more and takes longer. No key is needed.
 
+## Chat widget (optional)
+
+The storefront can show a small Brew Buddy chat button at the bottom right ([ADR-056](DECISIONS.md)). It is **off by default**. Without the flag below, the page and its HTML are exactly as described above, and `/api/chat` does not exist.
+
+- **Turn it on.** Add `CHAT_ENABLED=yes` to `.env`, or set it in the shell (`$env:CHAT_ENABLED='yes'`), then run `.venv\Scripts\python -X utf8 app.py`.
+- **How it works.** The browser posts only the question to Flask's `POST /api/chat`. Flask calls the same `brew.answer(question)` that was measured, unchanged, so the API key never reaches the page. Each reply carries a label, either "Answered locally, no AI call" or "AI answer · N input tokens".
+- **AI answers need the free tier.** Order, health, clarification and unsupported questions always answer locally. Questions that need the model run only when `PROVIDER=gemini` and you have set `FREE_TIER_NO_BILLING=yes`, the same rule as the live runs ([ADR-054](DECISIONS.md)). Otherwise, for example without a key, the widget says AI answers aren't available and sends nothing.
+- **Limits.**
+  - Questions are 1–500 characters.
+  - Each client address gets 5 questions a minute, counted in memory and reset when the server restarts.
+  - Only same-origin JSON requests are accepted.
+  - One AI request runs at a time.
+  - A timeout, quota refusal or missing key shows a short friendly message, never error details. Questions are not logged or stored.
+- **Privacy.** It is a demo: don't type personal details. Identifiers are redacted before any model call, but Google may use free-tier prompts and human reviewers may read them.
+- **Not part of the results.** The results table below was measured before the widget existed, on the frozen code. The widget changes none of that code (`brew.py`, `routing.py`, `retrieval.py`, `baseline.py`, `provider.py`, `catalog.py`, `evaluate.py`, `kb/`, `eval/`).
+- **Tests and evidence.** [test_chat.py](test_chat.py) runs offline with a fake transport and the network guard. Screenshots and browser checks are in [evidence/chat/](evidence/chat/README.md).
+
 ## Live runs (Gemini free tier, run on 2026-12-14)
 
 **Only the owner runs the live commands below** (`tools/smoke.py --live`, `baseline.py`, `evaluate.py --live`), following [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md). The budget stays ₹0 ([ADR-045](DECISIONS.md)). `BUDGET_INR=0` makes the tools refuse every call unless `PROVIDER=gemini` and the owner sets `FREE_TIER_NO_BILLING=yes` after confirming the Gemini project has no billing account ([ADR-053](DECISIONS.md), [ADR-054](DECISIONS.md)). Both arms use the same provider, model and settings. The OpenAI adapter is kept unchanged for `PROVIDER=openai`.

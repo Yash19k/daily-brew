@@ -20,6 +20,7 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 | 3. Storefront (Part A) | **Built offline (2026-12-14).** Flask + one Jinja template serving the owner's 3D prototype design (ADR-052), driven by the validated JSON and offer config. | Pending: the owner's Phase 3 review. |
 | 4. Freeze and measure | **Prepared offline (2026-12-14).** The owner chose Gemini Flash-Lite (ADR-053). Gemini adapter, free-tier budget rule (ADR-054), stale-KB preflight and owner run sheet [docs/PHASE4-RUN.md](PHASE4-RUN.md). No live call. | Pending: the owner's day-of checks, smoke run, starter and paired runs, and 30 grades. |
 | 5. Evidence and video | Not started. | — |
+| Optional chat widget | **Built offline on branch `feature/chat-widget` (2026-12-14, ADR-056).** Off unless `CHAT_ENABLED=yes`; `POST /api/chat` calls the unchanged `brew.answer`. No live request was sent. | Pending: the owner's review and live try. Not merged to `main`; do not merge without the owner's approval. |
 
 On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. Live runs on 2026-12-14, sent by the AI at the owner's request, with unchanged settings:
 - **Starter baseline.** Three attempts failed on 30 s read timeouts; their traces are in the ignored `results/starter-failed-attempt{1,2,3}-calls.txt`. The fourth completed all 15 requests and is archived in `results/starter-20261214T140916Z/`.
@@ -28,6 +29,16 @@ On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit re
   - Two extra diagnostic requests and one probe pair were sent outside the run; they are not scored.
 
 **Graded by the owner.** Baseline 15/15, optimized 14/15. Question 8 regressed: the local tracking template does not ask for the order number itself. At list price that is ₹38.98 against ₹11.61 per 1,000 questions. The run and the starter are published in `evidence/`, and the README table is filled from `tools/report.py`. The Phase 5 status is in docs/PHASE5.md. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
+
+### Chat widget (branch `feature/chat-widget`, ADR-056)
+
+The owner asked for a storefront chat widget over `brew.answer(question)`, unchanged, on a new branch, with no merge until the owner approves.
+- **What changed.** `app.py`, `templates/product.html`, `frontend/src/chat.js` and `chat.css`, `frontend/vite.config.js` (a second entry) and the rebuilt `static/dist/`, which adds `chat.js` and `chat.css` and a new `build-stamp.json`. Also `test_chat.py`, `evidence/chat/` and the docs.
+- **What did not change.** The measured code (`brew.py`, `routing.py`, `retrieval.py`, `baseline.py`, `provider.py`, `catalog.py`, `evaluate.py`, `kb/`, `eval/`).
+- **Flag off.** The pages, `app.js`, `app.css` and every lazy chunk are byte-identical to `main`, and `/api/chat` is a 404.
+- **Model routes.** They run only under the ADR-054 free-tier rule (`PROVIDER=gemini` plus the owner's `FREE_TIER_NO_BILLING=yes`). The owner did not ask for this check: the AI added it for ADR-045, and the owner should confirm it.
+- **Verification.** Tested offline with the network guard and the fake Gemini transport. Browser checks used a launcher that never read `.env` and blocked every non-loopback connection.
+- **Commits.** Local only: the branch is not pushed, because the repository is public and a push cannot be undone.
 
 ### Phase 2 closeout (this session)
 
@@ -53,9 +64,9 @@ Two independent subagents reviewed the corrections, one for privacy and one for 
 - **₹0 API budget** (ADR-045). Make no paid API call. Activate no billing, buy no credits, and add no automatic paid fallback. `.env.example` sets `BUDGET_INR=0`, so `tools/smoke.py --live` and `evaluate.py --live` refuse. `baseline.py` has no guard of its own: never run it with a paid key. Agents never run live commands at all; only the owner does.
 - **Frozen evaluation.** Never edit `eval/questions.txt`, `eval/expected.md`, `eval/grades.csv`, `kb/kb-001`–`kb-005`, or `baseline.py` beyond `call_llm`. `tools/check_starter.py` enforces this. Production code never reads `eval/` and never matches evaluation wording, IDs or expected answers.
 - **No fabrication.** No invented results, grades, prices, logs, transcripts, reviews presented as real, or owner reasoning. Fill no grades. Generate no held-out set. Label development cases as development cases.
-- **Scope.** Parts B and A only. No Part C, checkout, cart, authentication, dashboards, vector database, LLM judge, agent framework or deployment. No chat on the storefront by default (ARCHITECTURE §02, §09).
+- **Scope.** Parts B and A only. No Part C, checkout, cart, authentication, dashboards, vector database, LLM judge, agent framework or deployment. No chat on the storefront by default (ARCHITECTURE §02, §09): the optional widget (ADR-056, branch `feature/chat-widget`) stays off unless `CHAT_ENABLED=yes`, and must never change the measured code.
 - **Privacy.** Do not read `.env`, `private-logs/`, `results/` or `raw-runs/`. Personal identifiers never reach a provider.
-- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-056**.
+- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-057**.
 - **No line-count refactors** and **no growing the vocabulary table** to chase misses (ADR-043).
 
 ## 3. Requirements: completed and pending
@@ -121,11 +132,22 @@ Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - session-log export to `ai-logs/`;
 - the held-out set;
 - the Phase 4 live runs and 30 grades (docs/PHASE4-RUN.md), then Phase 5 (docs/PHASE5.md);
-- the 4:45 video.
+- the 4:45 video;
+- the chat widget review: try branch `feature/chat-widget` live with your own `.env`, decide on the free-tier model check and on merging (ADR-056).
 
 Environment: Flask 3.1.3 is installed in `.venv` (`requirements.txt`, `constraints.txt`). Node is installed. `frontend/node_modules` is local and ignored. Edge and Chrome are installed, so headless screenshots work, and DevTools-protocol mobile emulation renders the 3D bottle at 375 px (see `evidence/phase3/README.md`).
 
 Storefront limitations (ADR-052): without JavaScript the page shows a styled `<noscript>` product summary instead of the 3D design; nothing has been checked on a physical phone or with a screen reader; the quantity stepper totals packs but there is no cart. Changing `frontend/` needs `npm run build` and a commit of `static/dist/`; `test_storefront.py` fails on a stale bundle (build fingerprint in `static/dist/build-stamp.json`). Browser checks are listed in `evidence/phase3/README.md`.
+
+Chat widget limitations (ADR-056):
+- **Rate limit.** Kept in memory per process and reset on restart. Many client addresses could still use up the free daily quota.
+- **One at a time.** One AI request runs at a time, so a second visitor waits up to the 30 s timeout.
+- **No page context.** The page's flavour is not passed, because `brew.answer` is unchanged; "How much is it?" asks which product.
+- **Privacy.** Free-tier prompts may be read by Google's reviewers, so it is a labelled demo.
+- **`.env` read at start-up.** `create_app` reads `.env` for `CHAT_ENABLED`, so the unchanged `test_storefront.py` reads that one setting.
+- **Not observed.** A live Gemini answer through the widget, a physical phone, screen readers, and Firefox or Safari.
+
+Checks and screenshots are in `evidence/chat/README.md`.
 
 ## 6. Installed skills and how to use them
 
@@ -163,7 +185,7 @@ From `Daily-Brew/` with Python 3.11+. No dependencies are needed.
 ```powershell
 python -X utf8 tools/check_starter.py   # PASS: protected baseline functions and prompt, 5 seeds, 17 KB files, ...
 python -X utf8 catalog.py --check       # OK: 2 products, 17 KB files, valid offer configuration. ...
-python -X utf8 -m unittest              # 210 tests, OK with Flask (.venv); 12 storefront tests skip without it
+python -X utf8 -m unittest              # 225 tests on feature/chat-widget (210 on main), OK with Flask (.venv); 27 storefront and chat tests skip without it
 python -X utf8 tools/trace.py           # frozen 15: only Q10 differs from evidence/phase2-trace-after.txt (kb-013 excluded)
 python -X utf8 evaluate.py              # preflight only: hashes, KB, provider, billable worst case; sends and writes nothing
 ```
@@ -219,4 +241,4 @@ Each step is small and tested; commit and push after each one, with its ADR from
 
 ## 11. After Phase 3
 
-Phase 4 is prepared and stopped for the owner. Phase 5 is prepared as far as it can go without a run: formula and sample limits in the README, an independent audit, a video outline, candidate AI incidents and a practice extension in [docs/PHASE5.md](PHASE5.md). Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-056. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).
+Phase 4 is prepared and stopped for the owner. Phase 5 is prepared as far as it can go without a run: formula and sample limits in the README, an independent audit, a video outline, candidate AI incidents and a practice extension in [docs/PHASE5.md](PHASE5.md). Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-057. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).

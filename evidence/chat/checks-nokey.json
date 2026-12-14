@@ -1,0 +1,240 @@
+{
+  "scenario": "nokey",
+  "checks": {
+    "widget revealed by chat.js": true,
+    "tab stops to the chat button (1440)": [
+      "a.skip Skip to product details",
+      "a.brand DAILY BREW™",
+      "a The brew",
+      "a Ingredients",
+      "a How to serve",
+      "a FAQs",
+      "button.music Play music",
+      "a.cta View 6-pack",
+      "button Classic",
+      "button Hazelnut",
+      "a.scroll.micro Scroll to explore",
+      "div.handle Rotate bottle with arrow keys or drag",
+      "button Classic",
+      "button Hazelnut",
+      "button Add a pack",
+      "a.micro Explore ingredients",
+      "button.pour-row 01Chill the glassFill a shor",
+      "button.pour-row 02Pour slowlyOpen a chilled",
+      "button.pour-row 03Make it yoursSip it black",
+      "button Previous review",
+      "button Next review",
+      "a.ed-return Back to the six-pack",
+      "button 01Is it sweetened?",
+      "button 02How much is in the pack?",
+      "button 03How much caffeine is in ea",
+      "button 04How should I store an open",
+      "a The six-pack",
+      "a Ingredients",
+      "a How to serve",
+      "a Reviews",
+      "a FAQs",
+      "a Back to top",
+      "button.bc-toggle Ask Brew Buddy"
+    ],
+    "toggle focus ring": {
+      "focusVisible": true,
+      "outline": "solid 3px rgb(237, 118, 64)"
+    },
+    "sizes closed (1440)": {
+      ".bc-toggle": [
+        192,
+        52
+      ],
+      ".bc-close": "not shown",
+      ".bc-input": "not shown",
+      ".bc-send": "not shown"
+    },
+    "after Enter on the chat button (1440)": {
+      "panelHidden": false,
+      "expanded": "true",
+      "toggleShown": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "panel animation, motion allowed": "bc-rise",
+    "sizes open (1440)": {
+      ".bc-toggle": "not shown",
+      ".bc-close": [
+        44,
+        44
+      ],
+      ".bc-input": [
+        277,
+        48
+      ],
+      ".bc-send": [
+        73,
+        48
+      ]
+    },
+    "while waiting (nokey)": {
+      "typing": true,
+      "typingText": "Brew Buddy: typing…",
+      "sendDisabled": true,
+      "ariaBusy": "true"
+    },
+    "local answer (1440)": {
+      "kind": "bc-msg bc-bot",
+      "text": "Brew Buddy: I'm sorry for the trouble with your order. I can't see order status here. Please share your order number with our support team for help. You can find it in the confirmation email or message sent after checkout.",
+      "meta": "Answered locally, no AI call",
+      "sendDisabled": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "model-route answer, no key (1440)": {
+      "kind": "bc-msg bc-bot",
+      "text": "Brew Buddy: AI answers aren't available on this demo right now. Questions about your order or your health still get a local answer.",
+      "meta": "Not answered by AI this time",
+      "sendDisabled": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "Tab from the input (1440)": "button.bc-send Send",
+    "after Esc from the Send button (1440)": {
+      "panelHidden": true,
+      "expanded": "false",
+      "toggleShown": true,
+      "focus": "button.bc-toggle Ask Brew Buddy"
+    },
+    "reopened with Enter, conversation kept (1440)": {
+      "panelHidden": false,
+      "expanded": "true",
+      "toggleShown": false,
+      "focus": "input#bc-input.bc-input",
+      "messages": 5
+    },
+    "three Tabs from the input leave the non-modal panel (1440)": "a.skip Skip to product details",
+    "Esc with focus outside the panel closes it, focus stays put (1440)": {
+      "panelHidden": true,
+      "expanded": "false",
+      "toggleShown": true,
+      "focus": "a.skip Skip to product details"
+    },
+    "overflow (1440)": {
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "panel": null,
+      "toggle": [
+        1232,
+        1424
+      ]
+    },
+    "overflow closed (375)": {
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "panel": null,
+      "toggle": [
+        307,
+        363
+      ]
+    },
+    "sizes closed (375)": {
+      ".bc-toggle": [
+        56,
+        56
+      ],
+      ".bc-close": "not shown",
+      ".bc-input": "not shown",
+      ".bc-send": "not shown"
+    },
+    "after open (375)": {
+      "panelHidden": false,
+      "expanded": "true",
+      "toggleShown": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "local answer (375)": {
+      "kind": "bc-msg bc-bot",
+      "text": "Brew Buddy: I'm sorry for the trouble with your order. I can't see order status here. Please share your order number with our support team for help. You can find it in the confirmation email or message sent after checkout.",
+      "meta": "Answered locally, no AI call",
+      "sendDisabled": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "model-route answer, no key (375)": {
+      "kind": "bc-msg bc-bot",
+      "text": "Brew Buddy: AI answers aren't available on this demo right now. Questions about your order or your health still get a local answer.",
+      "meta": "Not answered by AI this time",
+      "sendDisabled": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "overflow open (375)": {
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "panel": [
+        8,
+        367
+      ],
+      "toggle": null
+    },
+    "sizes open (375)": {
+      ".bc-toggle": "not shown",
+      ".bc-close": [
+        44,
+        44
+      ],
+      ".bc-input": [
+        252,
+        48
+      ],
+      ".bc-send": [
+        73,
+        48
+      ]
+    },
+    "after Esc (375)": {
+      "panelHidden": true,
+      "expanded": "false",
+      "toggleShown": true,
+      "focus": "button.bc-toggle Ask Brew Buddy"
+    },
+    "overflow closed (320)": {
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "panel": null,
+      "toggle": [
+        252,
+        308
+      ]
+    },
+    "panel animation, reduced motion": "none",
+    "local health answer (320)": {
+      "kind": "bc-msg bc-bot",
+      "text": "Brew Buddy: Daily Brew products are food, not medicine, and I can't give medical advice. Please consult your doctor, who can advise you on your own situation.",
+      "meta": "Answered locally, no AI call",
+      "sendDisabled": false,
+      "focus": "input#bc-input.bc-input"
+    },
+    "overflow open with answers (320)": {
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "panel": [
+        8,
+        312
+      ],
+      "toggle": null
+    },
+    "sixth question in a minute (320)": {
+      "kind": "bc-msg bc-status",
+      "text": "Brew Buddy: You're asking quickly. Please wait a minute, then try again.",
+      "meta": null,
+      "sendDisabled": false,
+      "focus": "input#bc-input.bc-input"
+    }
+  },
+  "screenshots": [
+    "chat-1440-closed.png",
+    "chat-1440-open.png",
+    "chat-375-closed.png",
+    "chat-375-open.png",
+    "chat-320-rate-limit.png"
+  ],
+  "console": []
+}

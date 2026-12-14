@@ -1,5 +1,6 @@
 // Builds the storefront scripts into Flask's static folder. Flask serves the page
-// (templates/product.html); Vite only bundles src/main.js and its lazy chunks.
+// (templates/product.html); Vite only bundles src/main.js and its lazy chunks, plus
+// src/chat.js, a separate entry the page loads only when CHAT_ENABLED=yes (ADR-056).
 import {defineConfig} from 'vite'
 import {createHash} from 'node:crypto'
 import {readFileSync, readdirSync} from 'node:fs'
@@ -30,11 +31,11 @@ export default defineConfig({
     outDir: '../static/dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: 'src/main.js',
+      input: {main: 'src/main.js', chat: 'src/chat.js'},
       output: {
-        entryFileNames: 'app.js',
+        entryFileNames: c => c.name === 'chat' ? 'chat.js' : 'app.js',
         chunkFileNames: '[name]-[hash].js',
-        assetFileNames: a => a.names?.[0] === 'main.css' ? 'app.css' : '[name]-[hash][extname]',
+        assetFileNames: a => ({'main.css': 'app.css', 'chat.css': 'chat.css'})[a.names?.[0]] ?? '[name]-[hash][extname]',
       },
     },
   },

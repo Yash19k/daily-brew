@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results).
+Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live runs wait for the owner. On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run, an optional storefront chat widget was built on branch `feature/chat-widget`. It is off by default, leaves the measured code unchanged and awaits the owner's review (ADR-056).
 
 ## Contents
 
@@ -87,6 +87,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-053](#adr-053--phase-4-provider-gemini-flash-lite-through-a-second-adapter) | Phase 4 provider: Gemini Flash-Lite through a second adapter | Phase 4 | Accepted |
 | [ADR-054](#adr-054--free-tier-budget-rule-billable-worst-case-0-only-with-the-owners-no-billing-statement) | Free-tier budget rule: billable worst case 0 only with the owner's no-billing statement | Phase 4 | Accepted |
 | [ADR-055](#adr-055--the-ai-ran-the-smoke-request-at-the-owners-request) | The AI ran the smoke request at the owner's request | Phase 4 | Accepted |
+| [ADR-056](#adr-056--an-optional-storefront-chat-widget-over-the-unchanged-brewanswer-off-by-default) | An optional storefront chat widget over the unchanged brew.answer, off by default | After the measured run | Proposed (branch `feature/chat-widget`) |
 
 ## Most important decisions
 
@@ -109,6 +110,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | AI incidents and logs | Choose and write three verified AI incidents in AI_NOTES.md (candidates with evidence: docs/PHASE5.md). Export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
 | Offer dates | `config/offer.json` ends at 2027-01-01 00:00 +05:30. After that a reviewer sees no banner unless the dates change; changing them is your decision, not a demo trick. | ADR-051 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
+| Chat widget | Review branch `feature/chat-widget`, try it live with your own `.env`, and decide whether to merge it. Also decide whether its free-tier model check, which you did not ask for, should stay. | ADR-056 |
 
 ## Decisions by category
 
@@ -117,7 +119,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055.
-- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052.
+- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
 
@@ -2223,3 +2225,85 @@ The smoke output file in `results/` (ignored by git, not published). The figures
 ### Possible interviewer follow-up
 **Q: Did the 220-token cap include thinking tokens?**
 Suggested answer: this request reported no thinking tokens, so it does not answer that. Answers truncated in the paired run would be flagged as incomplete.
+
+## ADR-056 — An optional storefront chat widget over the unchanged brew.answer, off by default
+
+- **Date:** 2026-12-14
+- **Phase:** After the measured run (optional feature)
+- **Category:** Frontend and UI/UX
+- **Status:** Proposed. Built on branch `feature/chat-widget`, awaiting the owner's review; not merged to `main`.
+- **Decision maker:** Owner (the request); AI (the design)
+- **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [frontend/vite.config.js](frontend/vite.config.js), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-056" -- DECISIONS.md`)
+
+### Problem
+After the graded run, the owner asked for a chat widget on the storefront. Owner message, 2026-12-14: "Add a chat widget to the existing storefront that talks to Brew Buddy, using the same engine as my terminal chat.py: brew.answer(question), unchanged." The owner also set these rules:
+- the measured code stays frozen (`brew.py`, `routing.py`, `retrieval.py`, `baseline.py`, `provider.py`, `catalog.py`, `evaluate.py`, `kb/`, `eval/`);
+- the widget is off unless `CHAT_ENABLED=yes`;
+- the API key never reaches the browser;
+- the agent sends no live request.
+
+The design already said "No chat on the storefront by default", and that a chat, if added, needs "input validation, escaped output, finite timeout, honest unavailable state" (ARCHITECTURE §02, §09). This repository has no `chat.py`, so the route labels follow the owner's description, not that file.
+
+### Options considered
+1. Call the model from the browser. Rejected: the key would reach the page, against the owner's rule and "No model calls from a web page by default" (CLAUDE.md).
+2. A Flask route that calls `brew.answer`, always on. Rejected: the owner asked for off by default. It would also spend free-tier quota and send visitors' questions to the free tier without anyone choosing that.
+3. A Flask route that calls `brew.answer`, registered only with `CHAT_ENABLED=yes` (chosen). Within it:
+   - **Bundle.** Putting the widget inside `app.js` was rejected. It gets a separate Vite entry, `chat.js` plus `chat.css`, which the template links only when the flag is on.
+   - **Model calls.** Allowing them on any provider was rejected. They run only under the free-tier rule (ADR-054).
+
+### Final decision
+Option 3.
+- **Switch.** `create_app` reads `CHAT_ENABLED` through `provider.env_values()`, so the environment wins over `.env`. Only `yes` turns it on, ignoring case and spaces. When it is off, `/api/chat` is never registered, so it returns the app's normal 404, and the template renders no widget markup and loads no chat script. The rendered pages, `app.js`, `app.css` and every lazy chunk are byte-identical to `main` (`01f2ca6`).
+- **Route.** `POST /api/chat` takes `{"question": "..."}` and returns `{answer, route, provider_calls, input_tokens, output_tokens}`. Its checks run in this order:
+  1. JSON Content-Type only (415).
+  2. Origin, or Referer when Origin is absent, must match the host, and a `Sec-Fetch-Site` other than `same-origin` is refused (403).
+  3. A 4 KB body cap (413).
+  4. At most 5 requests per minute per client address, kept in memory (429).
+  5. The question must be 1–500 characters (400).
+- **Engine.** `brew.answer(question)` is called unchanged. `provider.CALLS` is cleared first, as `evaluate.py` does. A lock lets one question run at a time, so that record belongs to one question.
+- **₹0 rule.** `baseline.call_llm` has no budget guard. So before any model route, the route checks `smoke.free_tier`, the evaluator's ADR-054 rule: `PROVIDER=gemini` and the owner's `FREE_TIER_NO_BILLING=yes`. Otherwise model routes get a fixed "AI answers aren't available" reply and no request is sent. Local routes always answer.
+- **Failures.** A timeout, an HTTP 429 or 503, an empty answer or a missing key returns 503 with a fixed friendly message, the route from `brew.plan` (offline) and any local tracking handoff. The exception text, key and stack trace are never returned. The log records only the error class and HTTP status, never the question.
+- **Widget.** A button fixed at the bottom right, "Ask Brew Buddy" on desktop and a 56 px round button on phones, opens a non-modal panel in the page's palette and type. The panel has a message list with `aria-live="polite"`, a question box limited to 500 characters, a Send button and the line "Demo only. Don't enter personal details. Answers come from Daily Brew's knowledge base."
+  - Each reply has a route label: "Answered locally, no AI call" for local routes, or "AI answer · N input tokens".
+  - Replies are written with `textContent` only.
+  - While waiting, the panel shows "typing…" and Send is disabled.
+  - Esc closes the panel and focus returns to the button.
+  - Controls are at least 44 px, the page's focus ring is kept, and `prefers-reduced-motion` turns the animation off.
+  - The markup avoids the tags and classes that `main.js` queries globally (`header`, `nav`, `output`, `.open`, `[data-id]`).
+
+### Reasoning
+Documented: the owner's message and rules above. Retrospective (AI):
+- A thin route over `brew.answer` cannot change the measured behaviour.
+- Not registering the route when the flag is off is the simplest way to keep the default app exactly as it was.
+- A separate bundle means visitors to the default page download no chat code.
+- The free-tier check exists because a public page could otherwise make unlimited paid calls with an OpenAI key, which would break ADR-045.
+
+### Trade-offs
+- **Privacy on the free tier.** `brew` redacts identifiers before any model call (ADR-028, ADR-042), but Google may use free-tier prompts and human reviewers may read them (ADR-053). The widget is therefore a demo, labelled as one, not a channel for real customers.
+- **Quota.** Widget questions spend the same free quota as measurement. The per-address limit and one-at-a-time lock slow that down, but many addresses could still use up the daily quota. The limit is per process and resets on restart. A refused quota (HTTP 429) shows the "busy" message.
+- **Reviewer has no key.** Without the owner's `.env`, local routes work and model routes show the "not available" reply. A reviewer cannot see an AI answer without their own free-tier setup.
+- **No page context.** `brew.answer` is unchanged, so "How much is it?" on the Hazelnut page does not know the flavour; the assistant asks which product.
+- **Small costs.** Each question is planned twice: once by the route for the free-tier decision, once inside `brew.answer`. That adds a few milliseconds. A second visitor waits while one AI request runs, up to the 30 s provider timeout.
+- **`.env` read at start-up.** `create_app` reads the file for `CHAT_ENABLED`, so the unchanged `test_storefront.py` now reads it for that one setting. `test_chat.py` points it at a missing file.
+- **Not measured.** The README results describe the frozen code before this widget existed. The widget changes none of that code and plays no part in any measurement.
+
+### Evidence
+- `test_chat.py`: 15 offline tests, using the network guard and `test_gemini`'s fake transport.
+  - The flag: off by default, environment and `.env`, only `yes`.
+  - Enabling it only inserts markup.
+  - A local route makes no provider request. A retrieval answer and its token counts come through the fake transport.
+  - Model routes are refused without the free-tier statement.
+  - Empty, too-long, malformed, wrong content type and cross-origin requests are rejected. The sixth request in a minute gets 429.
+  - Provider errors give friendly messages, and nothing leaks into the response or logs.
+  - The key never appears in the page or any JSON. A `<script>` question comes back as text. Questions are never logged.
+- A mutation check: 11 deliberate bugs in the route, such as removing the origin check, allowing 6 requests or leaking the exception text, each made a test fail.
+- `evidence/chat/`: Edge screenshots at 320, 375 and 1440 px, keyboard, overflow and reduced-motion checks, with no live request.
+- The full suite has 225 tests and passes with Flask; without Flask, the 27 storefront and chat tests skip. `check_starter.py` and `catalog.py --check` pass.
+
+### Interview explanation
+"The chat is a thin server route over the same `brew.answer()` the evaluation measured, so it can't change what was measured. It's off unless I set `CHAT_ENABLED=yes`. The key stays on the server, and model answers run only on the free tier I've confirmed has no billing."
+
+### Possible interviewer follow-up
+**Q: Why does the widget refuse model answers on OpenAI?**
+Suggested answer: the adapter has no spend guard of its own, and a public page can be asked any number of times. Under the ₹0 rule (ADR-045), the only acceptable model calls are on Gemini's free tier, after the owner's no-billing statement (ADR-054). That is the same rule the evaluator uses.

@@ -8,7 +8,9 @@
   <meta name="description" content="{{ p.description }}">
   <link rel="icon" href="{{ url_for('static', filename='dist/sun.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
-  <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>{% if chat %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='dist/chat.css') }}">
+  <script type="module" src="{{ url_for('static', filename='dist/chat.js') }}"></script>{% endif %}
   <noscript><style>
     /* Without JavaScript the 3D shell stays empty, so show the plain product summary instead. */
     .skip, #top, #footer { display: none !important; }
@@ -62,6 +64,27 @@
       <p>{% for item in products %}<a href="{{ url_for('product', slug=item.slug) }}">{{ item.flavour }}</a> {% endfor %}</p>
     </article>
   </noscript>
-  {% if fixture %}<p class="fixture">Test fixture clock: {{ fixture }}</p>{% endif %}
+  {% if fixture %}<p class="fixture">Test fixture clock: {{ fixture }}</p>{% endif %}{% if chat %}{# Optional Brew Buddy chat (ADR-056): only with CHAT_ENABLED=yes, hidden until chat.js runs. #}
+  <div id="brew-chat" class="bc" hidden>
+    <button type="button" class="bc-toggle" aria-expanded="false" aria-controls="bc-panel">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z"/><path d="M8.5 10.75h.01M12 10.75h.01M15.5 10.75h.01" stroke-width="2.6"/></svg>
+      <span class="bc-toggle-text">Ask Brew Buddy</span>
+    </button>
+    <section id="bc-panel" class="bc-panel" role="dialog" aria-labelledby="bc-title" hidden>
+      <div class="bc-head">
+        <h2 id="bc-title" class="bc-title">Brew Buddy <small>Daily Brew help</small></h2>
+        <button type="button" class="bc-close" aria-label="Close chat"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <p class="bc-note">Demo only. Don't enter personal details. Answers come from Daily Brew's knowledge base.</p>
+      <ol class="bc-log" aria-live="polite" aria-label="Conversation">
+        <li class="bc-msg bc-bot"><p class="bc-text">Hi! Ask me about storage, caffeine, prices, delivery or offers.</p></li>
+      </ol>
+      <form class="bc-form">
+        <label class="bc-sr" for="bc-input">Your question</label>
+        <input id="bc-input" class="bc-input" type="text" name="question" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="Ask a question">
+        <button type="submit" class="bc-send">Send</button>
+      </form>
+    </section>
+  </div>{% endif %}
 </body>
 </html>
