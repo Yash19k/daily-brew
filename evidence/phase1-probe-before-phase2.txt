@@ -1,0 +1,69 @@
+# Retrieval failure evidence before Phase 2 (offline lexical diagnostic, no model calls)
+# Captured: 2026-12-14 by Claude Code during Phase 1. Not an answer-quality measurement.
+# Inputs: tools/probe.py and kb/ unchanged from the starter ZIP. SHA-256 below.
+{
+ "eval/questions.txt": "45073e027bb884dd7a948a85269ad40fbaca61cd1455f16bf7026ad0c8245ea2",
+ "eval/expected.md": "734729e80c4f8e59a07fcb029ae4e7dfc28f879e228ed440edf523f48ee232c3",
+ "kb/kb-001.json": "4b21d5df8eaa09a93a4a9780f0e8c414517a07fd0cb0659b552db5f81d785797",
+ "kb/kb-002.json": "d7b36548bcdf78e006430a601d9019714c1b865e1da27c6a319eb35b6c423b7c",
+ "kb/kb-003.json": "fb000f2b30dc946a164b911905a247b26526c77b4f46e9e23daf391c8c1f486c",
+ "kb/kb-004.json": "9dcc00ec7e8acc45147c0db887cf8de4168a0e66413046c03c6495ebca8a156f",
+ "kb/kb-005.json": "580347a1f42ea5cea85b5c93094253cb0b0d9396f947ccfcb6df0a27f0723141",
+ "kb/kb-006.json": "60cd4da01bdeeadf74d3f27095982255d9d43895569113a5517d51ebe8fc5224",
+ "kb/kb-007.json": "9ed777894565adbd7bf07cd100e5cb05bf319c2d294273865a3c18b7627e9a20",
+ "kb/kb-008.json": "6ca398c2965307fd77578480ae9886d24f790a2d646b30e7aa1bc871d94246dd",
+ "kb/kb-009.json": "2eb911706a5d24d5c62c6525216db9dfd26c3b3d1c024f282b76928ffc683dec",
+ "kb/kb-010.json": "32cf176fe2ec5b17c5cc04c97a9f57a572371ebc5720e2443ad0f3298d82a0f3",
+ "kb/kb-011.json": "d4aa95975bac44e3b9cbc9cebc4d0dfcf8b570b8db5b4473f05e6760fbcff431",
+ "kb/kb-012.json": "186959f9adce9f3da13bd48e3f48a91c4851cdbe2bcad42db8dcba1df0dd25da",
+ "kb/kb-013.json": "396189294b744a3c184fa9901271d44f0a4e15ebc3e5d09c25b7ebbaa96bda6d",
+ "kb/kb-014.json": "a42c6fb1ea71836854ded9168117e7e418c001af8c3dfea305dec421be3e7aa0",
+ "kb/kb-015.json": "40f36293e366af40e98a82a644afc4b6dc3a3c60e275d60cd18fdef1b8de51dd",
+ "kb/kb-016.json": "67f447280debc45484b0e58f4a7e680d15540c422add05d0e826a9963be10b2a",
+ "kb/kb-017.json": "aa387e5b4d3725aa41ce8a499041f6f141b5dbb0fd49b578fc64aa5926adbe55",
+ "tools/probe.py": "3bb458d987472f54d37f3e98f5b00236a595cb44ea9f4694eb6b201c338b6439"
+}
+
+## Command: python -X utf8 tools/probe.py   (columns: question number, rank without normalisation, rank with normalisation)
+1 ['kb-001', 'kb-005'] ['kb-001', 'kb-005']
+2 ['kb-001', 'kb-009', 'kb-011'] ['kb-001', 'kb-009', 'kb-011']
+3 ['kb-002', 'kb-001', 'kb-009'] ['kb-002', 'kb-001', 'kb-009']
+4 ['kb-005', 'kb-007', 'kb-016'] ['kb-005', 'kb-007', 'kb-016']
+5 [] ['kb-005']
+6 ['kb-003'] ['kb-003']
+7 [] []
+8 ['kb-004', 'kb-012', 'kb-013'] ['kb-004', 'kb-012', 'kb-013']
+9 ['kb-001', 'kb-002', 'kb-005'] ['kb-001', 'kb-005', 'kb-002']
+10 ['kb-013', 'kb-004', 'kb-012'] ['kb-004', 'kb-013', 'kb-012']
+11 ['kb-016'] ['kb-016']
+12 ['kb-016', 'kb-017'] ['kb-016', 'kb-017', 'kb-005']
+13 ['kb-017', 'kb-016'] ['kb-017', 'kb-016']
+14 ['kb-015', 'kb-012'] ['kb-015', 'kb-012']
+15 ['kb-005', 'kb-001', 'kb-016'] ['kb-005', 'kb-001', 'kb-016']
+
+## Command: python -X utf8 -c "<trace below>"   (term overlap and IDF score per candidate for Q5, Q10, Q11)
+#   import json, math
+#   from tools.probe import words, ROOT
+#   qs = (ROOT/"eval/questions.txt").read_text(encoding="utf-8").splitlines()
+#   entries = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT/"kb").glob("*.json"))]
+#   for fix in (False, True):
+#       docs = {e["id"]: words(e["topic"]+" "+e["text"], fix) for e in entries}
+#       for i in (5, 10, 11):
+#           terms = words(qs[i-1], fix)
+#           w = {t: 1+math.log((len(docs)+1)/(1+sum(t in d for d in docs.values()))) for t in terms}
+#           scores = {k: round(sum(w[t] for t in v & terms), 2) for k, v in docs.items() if v & terms}
+#           top = sorted(scores, key=lambda k: (-scores[k], k))[:3]
+#           print(f"fix={fix!s:5} Q{i}: terms={sorted(terms)}")
+#           print("          ", [(k, scores[k], sorted(docs[k] & terms)) for k in top])
+fix=False Q5: terms=['bottles', 'day', 'm', 'pregnant', 'safe']
+           []
+fix=False Q10: terms=['delivery', 'din', 'dispatch', 'ghar', 'hone', 'lagte', 'order']
+           [('kb-013', 8.49, ['delivery', 'dispatch', 'order']), ('kb-004', 5.3, ['delivery', 'order']), ('kb-012', 2.5, ['order'])]
+fix=False Q11: terms=['altitude', 'classic', 'exactly', 'farm', 'grows', 'that']
+           [('kb-016', 3.2, ['classic'])]
+fix=True  Q5: terms=['bottle', 'day', 'm', 'pregnant', 'safe']
+           [('kb-005', 3.2, ['bottle'])]
+fix=True  Q10: terms=['delivery', 'din', 'ghar', 'hone', 'lagte', 'order', 'ship']
+           [('kb-004', 8.09, ['delivery', 'order', 'ship']), ('kb-013', 8.09, ['delivery', 'order', 'ship']), ('kb-012', 2.5, ['order'])]
+fix=True  Q11: terms=['altitude', 'classic', 'exactly', 'farm', 'grows', 'that']
+           [('kb-016', 3.2, ['classic'])]

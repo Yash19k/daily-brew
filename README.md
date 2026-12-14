@@ -9,7 +9,27 @@ python -X utf8 -m unittest -v
 python -X utf8 tools/probe.py
 ```
 
-Implemented in the starter • 17 entries including two generated facts, content fixtures, offer logic, retrieval diagnostic, starter integrity checks and paired arithmetic. The diagnostic ranks candidate entries. It does not answer users. The baseline adapter still raises NotImplementedError. Provider, optimized assistant, paired runner, HTML, illustrations, browser verification, actual transcripts and measured results remain. Add the five-minute clean setup after testing it.
+Implemented in the starter • 17 entries including two generated facts, content fixtures, offer logic, retrieval diagnostic, starter integrity checks and paired arithmetic. The diagnostic ranks candidate entries. It does not answer users.
+
+Phase 1 • `baseline.call_llm` now delegates to [provider.py](provider.py), a minimal OpenAI Responses API adapter. It sends one request per call with no retries and a 30 s timeout. The settings are `store=False`, `reasoning={"effort": "none"}` and `max_output_tokens=220`. The adapter records returned model ID, status and input, cached and output tokens in `provider.CALLS`. Missing usage is recorded as null, never 0. The employer's prompt, `load_kb`, `answer`, timer and return shape are unchanged. The only other baseline edit writes `results_baseline.json` as UTF-8. Without it Windows fails on ₹ after the paid calls. Offline tests in [test_provider.py](test_provider.py) use a fake client and block the network. The optimized assistant, paired runner, HTML, illustrations, browser verification, actual transcripts and measured results remain. Add the five-minute clean setup after testing it.
+
+## Owner-run live baseline (not yet run, unverified)
+
+Nothing below has been run against the real API in this repo. Run the commands from this folder after checking access, current prices and the dated FX rate. `tools/smoke.py` refuses `--live` until prices, FX and budget are set.
+
+```powershell
+python -m venv .venv; .venv\Scripts\Activate.ps1   # if blocked: Set-ExecutionPolicy -Scope Process Bypass
+python -m pip install -r requirements.txt   # pins openai==3.68.0
+Copy-Item .env.example .env                  # then fill it privately; never paste the key in chat
+python -X utf8 tools/smoke.py                # offline: settings and worst-case INR, sends nothing
+New-Item -ItemType Directory -Force results | Out-Null
+cmd /c "python -X utf8 tools\smoke.py --live > results\smoke-live.txt 2>&1"   # ONE paid request, saved as UTF-8
+Get-Content -Encoding utf8 results\smoke-live.txt
+python -X utf8 baseline.py                   # employer starter: 15 paid requests, writes results_baseline.json
+python -X utf8 tools/archive_starter.py      # copy it to results/starter-<UTC time>/ with input hashes
+```
+
+The smoke question is outside the frozen 15. `cmd /c` is used because `>` in Windows PowerShell 5.1 writes UTF-16. Run the archive step immediately, since running baseline.py again overwrites `results_baseline.json`. If one call fails or times out, the starter stops and writes nothing, but earlier calls may already be billed. Count them in spend and check the provider usage page.
 
 ## Results pending
 

@@ -31,3 +31,15 @@ If you want the upstream plugins in addition to the bundled project files, inspe
 ```
 
 Use /skills after installation to confirm actual names. The community repository previously used the forrestchang owner name. If a marketplace name changes, check its linked README and continue with the local commands. No remote plugins have been installed or executed as part of this kit.
+
+## Installed in this working copy (2026-12-14)
+
+Copied project-local into `.claude/skills/` instead of `/plugin install`, which installs user-wide. Sources were read before copying. CLAUDE.md and the four brew-* skills are unchanged. Nothing was installed globally and no package manager was used.
+
+| Folder | Source and commit | Licence | Notes |
+| --- | --- | --- | --- |
+| karpathy-guidelines | multica-ai/andrej-karpathy-skills `skills/karpathy-guidelines/SKILL.md` @ 2c60614 | MIT (declared in SKILL.md) | Markdown only. Not appended to CLAUDE.md. |
+| frontend-design | anthropics/skills `skills/frontend-design/` @ c82f95b | Apache-2.0 (LICENSE.txt) | Markdown only. |
+| ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill `.claude/skills/ui-ux-pro-max/` @ dc79809 | MIT (LICENSE copied from repo root) | 4 MB of CSV data plus standard-library Python search scripts. No network or subprocess calls. Files are written only with `--persist` or `--preview`. |
+
+Run the UI/UX search from the project root by passing the script's path, e.g. `python -I -X utf8 .claude/skills/ui-ux-pro-max/scripts/search.py "touch target size mobile" --domain ux`. Third-party skills are development aids, not part of Brew Buddy. Decide whether to commit them or add them to .gitignore before sharing the repo.
