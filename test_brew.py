@@ -3,15 +3,25 @@
 Routing and retrieval rules have their own tests (test_routing.py, test_retrieval.py). Black-box
 regression cases live in test_regression.py. Every response here is a local fake; the network is blocked.
 """
-import contextlib, io, json, os, re, sys, unittest
+import contextlib, io, json, os, re, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
-import test_provider  # installs the network guard and the .env patch, and supplies the fakes
+import test_provider  # installs the network guard and supplies the fakes
 from test_provider import FakeOpenAIModule, OfflineTest, fake_response, fake_usage
-import baseline, brew, provider, retrieval
+import baseline, brew, provider, retrieval, routing
 
 ROOT = Path(__file__).resolve().parent
+
+
+def setUpModule():
+    """Point the provider at a missing .env, so no test here can read the owner's real settings."""
+    tmp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(tmp.cleanup)
+    patcher = mock.patch.object(provider, 'ENV_PATH', Path(tmp.name) / 'absent.env')
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
 KEYS = {'question', 'answer', 'route', 'retrieved_ids', 'input_tokens', 'output_tokens', 'provider_calls'}
 # Development cases (not held out). Each is chosen for the route it must take, not for its answer.
 LOCAL = {
@@ -43,6 +53,14 @@ class BrewTest(OfflineTest):
                     self.assertTrue(row['answer'].strip())
                     self.assertEqual(row['question'], question)
         self.assertEqual((sdk.client_kwargs, sdk.requests, provider.CALLS), ([], [], []))
+
+    def test_the_real_env_file_is_never_read(self):
+        self.fake_sdk(fake_response(fake_usage()))
+        real, read = provider.read_env_file, []
+        with mock.patch.object(provider, 'read_env_file', lambda path: read.append(Path(path)) or real(path)):
+            self.run_answer(FACTUAL[0])
+        self.assertTrue(read)  # the model route does consult settings, so an empty list would prove nothing
+        self.assertNotIn(ROOT / '.env', read)
 
     def test_model_route_sends_only_the_selected_entries_in_the_baseline_template(self):
         entries = {e['id']: e['raw'] for e in retrieval.load_entries()}
@@ -93,12 +111,30 @@ class BrewTest(OfflineTest):
                 self.assertIsNone(re.search(r'\d', row['answer'].split('\n\n')[0]))  # no amount in the referral
         self.assertEqual(sdk.requests, [])
 
+    def test_health_with_tracking_keeps_both_replies(self):
+        row = self.run_answer("I'm pregnant and my order 4471 still hasn't arrived")
+        self.assertEqual(row['route'], 'health_tracking')
+        self.assertEqual(row['answer'], routing.health_reply() + '\n\n' + routing.tracking_reply('4471'))
+
+    def test_each_part_of_a_two_part_question_gets_its_own_entry(self):
+        question = 'How long does an opened bottle last in the fridge, and where do I enter a promo code?'
+        evidence = brew.plan(question)['evidence']
+        texts = {e['id']: e['text'] for e in retrieval.load_entries()}
+        self.assertTrue(any('2–6°C' in texts[i] for i in evidence), evidence)
+        self.assertTrue(any('discount code' in texts[i] for i in evidence), evidence)  # only with per-clause reservation
+
     def test_plan_is_offline_and_answer_follows_it(self):
         sdk = self.fake_sdk(fake_response(fake_usage()))
         decided = brew.plan(FACTUAL[0])
         self.assertEqual((sdk.client_kwargs, sdk.requests), ([], []))
         self.assertEqual(decided['route'], 'retrieval')
         self.assertEqual(self.run_answer(FACTUAL[0])['retrieved_ids'], decided['evidence'])
+
+    def test_padding_never_reaches_the_model(self):
+        sdk = self.fake_sdk(fake_response(fake_usage()))
+        row = self.run_answer(' ' * 2000 + FACTUAL[0] + '\n' * 600)  # under 500 characters only once stripped
+        self.assertEqual(row['route'], 'retrieval')
+        self.assertEqual(sdk.requests[0]['input'], FACTUAL[0])
 
     def test_brew_never_opens_eval_files(self):
         self.fake_sdk(fake_response(fake_usage()))

@@ -27,6 +27,7 @@ def plan(question, root=ROOT):
     problem = routing.validate(question)
     if problem:
         return result | dict(route='clarify', reply=problem)
+    question = question.strip()  # validated after stripping, so padding must never reach the model either
     found = result['detected'] = routing.detect(question)
     handoff = routing.tracking_reply(found['order_id']) if found['tracking'] else ''
     if found['health']:  # priority over everything, even with a factual question mixed in
