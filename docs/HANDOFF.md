@@ -15,10 +15,10 @@ Written at the end of the Phase 2 closeout session, so that a fresh Claude Code 
 
 | Phase | State | Owner checkpoint |
 | --- | --- | --- |
-| 1. Provider and baseline | Built and tested offline. `baseline.call_llm` → [provider.py](../provider.py) (OpenAI Responses API). | Approved |
+| 1. Provider and baseline | Built and tested offline. `baseline.call_llm` → [provider.py](../provider.py): OpenAI Responses API, or Gemini `generateContent` when `PROVIDER=gemini` (ADR-053). | Approved |
 | 2. Brew Buddy (Part B) | Built offline, then the closeout corrections below. No live run. | Approved for offline implementation. The closeout corrections were done in this session and have not been reviewed by the owner yet. |
 | 3. Storefront (Part A) | **Built offline (2026-12-14).** Flask + one Jinja template serving the owner's 3D prototype design (ADR-052), driven by the validated JSON and offer config. | Pending: the owner's Phase 3 review. |
-| 4. Freeze and measure | Not started. The provider is not chosen (ADR-048). | — |
+| 4. Freeze and measure | **Prepared offline (2026-12-14).** The owner chose Gemini Flash-Lite (ADR-053). Gemini adapter, free-tier budget rule (ADR-054), stale-KB preflight and owner run sheet [docs/PHASE4-RUN.md](PHASE4-RUN.md). No live call. | Pending: the owner's day-of checks, smoke run, starter and paired runs, and 30 grades. |
 | 5. Evidence and video | Not started. | — |
 
 No model call has ever been made by an AI agent in this repository. Nobody has run a live paired run. No grade exists. The owner's held-out question set does not exist yet: the owner writes it after the code freeze, and an agent must never write it.
@@ -49,7 +49,7 @@ Two independent subagents reviewed the corrections, one for privacy and one for 
 - **No fabrication.** No invented results, grades, prices, logs, transcripts, reviews presented as real, or owner reasoning. Fill no grades. Generate no held-out set. Label development cases as development cases.
 - **Scope.** Parts B and A only. No Part C, checkout, cart, authentication, dashboards, vector database, LLM judge, agent framework or deployment. No chat on the storefront by default (ARCHITECTURE §02, §09).
 - **Privacy.** Do not read `.env`, `private-logs/`, `results/` or `raw-runs/`. Personal identifiers never reach a provider.
-- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-053**.
+- **Decision record.** Add or update a DECISIONS.md entry in the same commit as any decision-making change (CLAUDE.md, "Decision record"). IDs are permanent. Supersede, never rewrite. Attribute honestly: Owner, AI, Joint or Unconfirmed. The next free ID is **ADR-055**.
 - **No line-count refactors** and **no growing the vocabulary table** to chase misses (ADR-043).
 
 ## 3. Requirements: completed and pending
@@ -58,10 +58,10 @@ From ARCHITECTURE §01. "Offline" means verified by tests without any model call
 
 | ID | Requirement | State | Evidence or gap |
 | --- | --- | --- | --- |
-| B1 | Five original facts plus 12 additions; the employer baseline runs | Done offline | `check_starter.py` locks the seeds. The live baseline run is pending: it needs the Phase 4 provider. |
+| B1 | Five original facts plus 12 additions; the employer baseline runs | Done offline | `check_starter.py` locks the seeds. The live baseline run is pending: the owner runs it (docs/PHASE4-RUN.md §5). |
 | B2 | 15 frozen questions, one criterion each | Done | `eval/` is intact and hash-locked. |
 | B3 | A lower-cost strategy | Built | `brew.py`: local routes plus selected evidence. Savings are unmeasured. |
-| B4 | Same questions, 30 personal verdicts, honest metrics | Tooling done | `evaluate.py`, `tools/report.py`. Pending: the provider choice, the owner's live run, the owner's 30 grades, the README table. |
+| B4 | Same questions, 30 personal verdicts, honest metrics | Tooling done | `evaluate.py`, `tools/report.py`. Provider chosen (ADR-053). Pending: the owner's live run, the owner's 30 grades, the README table. |
 | A1 | Two JSON files, one layout | Done offline | `products/*.json` → `catalog.products()` → `app.py` → `templates/product.html` → `frontend/src/` (built to `static/dist/`). |
 | A2 | Classic: 200 ml × 6, ₹540, MRP ₹600, three benefits, ingredients, serving, four FAQs, reviews | Done offline | `catalog.py` and `test_storefront.py`; screenshots in `evidence/phase3/`. |
 | A3 | Config-controlled offer with automatic start and expiry | Done offline | Server state plus a clamped client timer (ADR-051); both transitions checked in headless Edge with the fixture clock. |
@@ -144,7 +144,8 @@ Storefront limitations (ADR-052): without JavaScript the page shows a styled `<n
 ## 8. The ₹0 requirement in practice
 
 - Paid execution stays disabled. An agent never sets keys, rates or budget, and never runs `--live`, `baseline.py`, `tools/smoke.py --live` or `evaluate.py --live`.
-- Phase 4 must use a genuinely free tier ([docs/PHASE4-PROVIDER.md](PHASE4-PROVIDER.md)). Both arms use the same provider, model and settings. Keep the OpenAI adapter, and add the new one beside it.
+- Phase 4 uses Gemini's free tier ([docs/PHASE4-PROVIDER.md](PHASE4-PROVIDER.md), ADR-053), with the adapter beside the unchanged OpenAI one. Both arms use the same provider, model and settings.
+- `BUDGET_INR` stays 0. Only `PROVIDER=gemini` plus the owner's own `FREE_TIER_NO_BILLING=yes`, set after checking Cloud Billing on the day, makes the billable worst case 0 (ADR-054). An agent never sets it.
 - Report two numbers, never combined: **actual expenditure** (expected ₹0, confirmed from the provider's usage and billing pages) and the **theoretical published-price cost** (measured tokens × list price × a dated FX rate).
 - Free-tier data may be used by the provider. Send only the fictional KB and questions, never real customer data.
 
@@ -155,9 +156,9 @@ From `Daily-Brew/` with Python 3.11+. No dependencies are needed.
 ```powershell
 python -X utf8 tools/check_starter.py   # PASS: protected baseline functions and prompt, 5 seeds, 17 KB files, ...
 python -X utf8 catalog.py --check       # OK: 2 products, 17 KB files, valid offer configuration. ...
-python -X utf8 -m unittest              # 195 tests, OK with Flask (.venv); 12 storefront tests skip without it
+python -X utf8 -m unittest              # 210 tests, OK with Flask (.venv); 12 storefront tests skip without it
 python -X utf8 tools/trace.py           # frozen 15: only Q10 differs from evidence/phase2-trace-after.txt (kb-013 excluded)
-python -X utf8 evaluate.py              # preflight only: sends and writes nothing
+python -X utf8 evaluate.py              # preflight only: hashes, KB, provider, billable worst case; sends and writes nothing
 ```
 
 ## 10. Exact next steps: Phase 3 (storefront)
@@ -211,4 +212,4 @@ Each step is small and tested; commit and push after each one, with its ADR from
 
 ## 11. After Phase 3
 
-Phase 4 (freeze and measure) waits for the owner's review of Phase 3 and the provider decision (ADR-048). The owner runs every live command and grades all 30 answers personally. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).
+Phase 4 is prepared and stopped for the owner. Follow [docs/PHASE4-RUN.md](PHASE4-RUN.md): the day-of billing and quota checks, `.env`, one smoke request, the starter and paired runs, then 30 personal grades and the report. The owner runs every live command. An agent never runs one, never reads raw output first, and never suggests grades. Keep failures, and do not retune just to raise the score. The next free ADR is ADR-055. Phase 5 is the evidence, README table, `/brew-audit` and video outline (prompts/01-PHASES.md).

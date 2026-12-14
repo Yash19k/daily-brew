@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-import baseline, provider
+import baseline, catalog, provider
 from tools import smoke
 from tools.archive_starter import sdk_version
 from tools.check_starter import audit
@@ -25,6 +25,7 @@ RESULTS = ROOT / 'results'
 LOCAL_ROUTES = ('health', 'tracking', 'health_tracking', 'clarify', 'unsupported')  # tools/report.py's list
 RATES = ('INPUT_USD_PER_MILLION', 'CACHED_INPUT_USD_PER_MILLION', 'OUTPUT_USD_PER_MILLION', 'USD_TO_INR', 'BUDGET_INR')
 NEEDED = ('OPENAI_API_KEY', 'OPENAI_MODEL') + RATES + ('PRICE_DATE', 'PRICE_SOURCE', 'FX_DATE', 'FX_SOURCE')
+ATTESTATION = smoke.ATTESTATION
 TOKENS = ('input_tokens', 'cached_input_tokens', 'output_tokens')
 CODE_FILES = ('baseline.py', 'provider.py', 'brew.py', 'routing.py', 'retrieval.py', 'catalog.py', 'evaluate.py')
 RECORD_KEYS = ('run_id', 'question_id', 'arm', 'question', 'answer', 'route', 'retrieved_ids', 'model_id',
@@ -35,6 +36,36 @@ SETTINGS = dict(store=False, reasoning={'effort': 'none'}, max_output_tokens=pro
                 timeout_s=provider.TIMEOUT_S, retries=0, warm_up=True, serial=True,
                 arm_order='odd question IDs baseline first, even IDs optimized first',
                 timing='time.perf_counter around each whole arm call; baseline latency_s kept as starter_latency_s')
+# PROVIDER=gemini (ADR-053): what provider.complete_gemini sends, plus what it deliberately does not send.
+GEMINI_SETTINGS = dict(provider='gemini', api='generateContent v1beta', max_output_tokens=provider.MAX_OUTPUT_TOKENS,
+                       thinking='model default, not sent', temperature='not sent', timeout_s=provider.TIMEOUT_S,
+                       retries=0, redirects='refused', warm_up=True, serial=True, arm_order=SETTINGS['arm_order'],
+                       timing=SETTINGS['timing'])
+
+
+def provider_of(values):
+    """The PROVIDER in force, or None when it names no known provider (reported as a problem)."""
+    try:
+        return provider.provider_name(values)
+    except provider.MissingCredentials:
+        return None
+
+
+def run_settings(values):
+    """The settings both arms share for the chosen provider."""
+    return GEMINI_SETTINGS if provider_of(values) == 'gemini' else SETTINGS
+
+
+def model_key(values):
+    return provider.PROVIDERS[provider_of(values) or 'openai'][1]
+
+
+def needed(values):
+    """Every setting a live run needs: the chosen provider's key and model, the rates and their sources."""
+    return provider.PROVIDERS[provider_of(values) or 'openai'] + NEEDED[2:]
+
+
+free_tier = smoke.free_tier  # Gemini plus the owner's no-billing statement (ADR-054)
 
 
 def utc_now():
@@ -137,16 +168,22 @@ def spend(values, size, calls):
     if any(not values.get(k) for k in RATES):
         print('worst case INR: unavailable until every rate and BUDGET_INR is set')
         return None, []  # the missing names are reported with the other settings
-    invalid = [k for k in RATES if smoke.positive(values[k]) is None]
+    invalid = smoke.invalid(values, RATES)
     if invalid:
         print('worst case INR: blocked; ' + ', '.join(invalid) + ' must each be a finite number above zero')
         return None, [', '.join(invalid) + ' must each be a finite number above zero']
     worst, budget = smoke.worst_case_inr(size, values, calls), Decimal(values['BUDGET_INR'])
-    print(f'worst case INR: {worst:.2f} for {calls} planned calls ({smoke.input_bound(size)} input tokens and '
-          f'{provider.MAX_OUTPUT_TOKENS} output tokens each, no cache discount); budget {budget}')
+    print(f'worst case INR: {worst:.2f} at published prices for {calls} planned calls ({smoke.input_bound(size)} '
+          f'input tokens and {provider.MAX_OUTPUT_TOKENS} output tokens each, no cache discount); budget {budget}')
     print(f"prices {values.get('PRICE_DATE')} ({values.get('PRICE_SOURCE')}), "
           f"FX {values.get('FX_DATE')} ({values.get('FX_SOURCE')})")
-    return worst, ([] if worst <= budget else [f'worst case INR {worst:.2f} exceeds BUDGET_INR {budget}'])
+    billable = Decimal(0) if free_tier(values) else worst
+    if free_tier(values):
+        print(f'billable worst case INR: 0 ({ATTESTATION}=yes: the owner states the Gemini project has no billing '
+              'account, so the free tier refuses rather than bills). The published-price figure is theoretical.')
+    elif values.get(ATTESTATION):
+        print(f'{ATTESTATION} ignored: it applies only to PROVIDER=gemini')
+    return worst, ([] if billable <= budget else [f'worst case INR {worst:.2f} exceeds BUDGET_INR {budget}'])
 
 
 def check_resume(results, run_id, root, values):
@@ -159,8 +196,10 @@ def check_resume(results, run_id, root, values):
               (manifest.get('status') != 'complete', 'it is already complete'),
               (manifest.get('hashes_match_after') is not False, 'inputs changed during an earlier pass; use --new-run'),
               (manifest.get('hashes') == digests(root), 'eval/kb inputs differ from the run start'),
-              (manifest.get('requested_model') == values.get('OPENAI_MODEL'), 'OPENAI_MODEL differs from the run'),
-              (manifest.get('settings') == SETTINGS, 'provider settings differ from the run'),
+              (manifest.get('provider', 'openai') == provider_of(values), 'PROVIDER differs from the run'),
+              (manifest.get('requested_model') == values.get(model_key(values)), f'{model_key(values)} differs from the run'),
+              (manifest.get('settings') == run_settings(values), 'provider settings differ from the run'),
+              (manifest.get('free_tier_no_billing', False) == free_tier(values), f'{ATTESTATION} differs from the run'),
               (manifest.get('prompt_sha256') == prompt_digest(), 'the prompt template differs from the run'),
               (manifest.get('code_hashes') == code_digests(root), 'code differs from the run start; use --new-run')]
     done = accepted_pairs(read_jsonl(run_dir / 'records.jsonl'))
@@ -175,10 +214,16 @@ def preflight(root, results, args, values):
     problems = [] if len(questions) == 15 else [f'eval/questions.txt has {len(questions)} lines, expected 15']
     print(f'questions: {len(questions)} (eval/questions.txt)')
     print('arm order: serial; odd question IDs baseline first, even IDs optimized first')
-    print('settings: ' + ', '.join(f'{k}={v}' for k, v in SETTINGS.items()))
-    key = 'set' if values.get('OPENAI_API_KEY') else 'NOT SET'  # never the value
-    print(f"model={values.get('OPENAI_MODEL') or 'NOT SET'}; key={key}")
-    overrides = [k for k in smoke.SDK_OVERRIDES if os.environ.get(k)]
+    name = provider_of(values)
+    if name is None:
+        print(f"PROVIDER={values.get('PROVIDER')!r} is not one of {', '.join(provider.PROVIDERS)}")
+        problems.append('PROVIDER must be ' + ' or '.join(provider.PROVIDERS))
+    print(f'provider: {name}')
+    print('settings: ' + ', '.join(f'{k}={v}' for k, v in run_settings(values).items()))
+    key_name, model_name = provider.PROVIDERS[name or 'openai']
+    key = 'set' if values.get(key_name) else 'NOT SET'  # never the value
+    print(f"model={values.get(model_name) or 'NOT SET'}; key={key}")
+    overrides = [k for k in smoke.SDK_OVERRIDES if os.environ.get(k)] if name == 'openai' else []
     if overrides:
         print('WARNING: the SDK will also use ' + ', '.join(overrides) + ' from the environment.')
     try:
@@ -188,7 +233,13 @@ def preflight(root, results, args, values):
     except (ValueError, OSError, KeyError) as exc:
         print(f'hashes FAILED: {exc}')
         problems.append(f'starter audit failed: {exc}')
-    missing = [k for k in NEEDED if not values.get(k)]
+    try:
+        catalog.sync(root)  # check only: product facts in kb-016/017 must match products/*.json
+        print('KB OK: kb-016/017 match products/*.json')
+    except (ValueError, OSError, KeyError) as exc:
+        print(f'KB STALE: {exc}')
+        problems.append(f'stale KB: {exc}')
+    missing = [k for k in needed(values) if not values.get(k)]
     if missing:
         print('NOT SET: ' + ', '.join(missing))
         problems.append('not set: ' + ', '.join(missing))
@@ -225,11 +276,12 @@ def create_run(root, results, values, worst, now=None):
     count = len(questions_of(root))
     manifest = dict(
         run_id=run_id, mode='live', status='incomplete', started_utc=utc_now(), finished_utc=None,
-        requested_model=values['OPENAI_MODEL'], model_id=None, input_rate=values['INPUT_USD_PER_MILLION'],
+        provider=provider_of(values), requested_model=values[model_key(values)], model_id=None, input_rate=values['INPUT_USD_PER_MILLION'],
         cached_rate=values['CACHED_INPUT_USD_PER_MILLION'], output_rate=values['OUTPUT_USD_PER_MILLION'],
         inr_per_usd=values['USD_TO_INR'], price_source=values['PRICE_SOURCE'], price_date=values['PRICE_DATE'],
         fx_source=values['FX_SOURCE'], fx_date=values['FX_DATE'], budget_inr=values['BUDGET_INR'],
-        worst_case_inr=f'{worst:.4f}', settings=SETTINGS, hashes=digests(root), hashes_match_after=None,
+        worst_case_inr=f'{worst:.4f}', free_tier_no_billing=free_tier(values), settings=run_settings(values),
+        hashes=digests(root), hashes_match_after=None,
         runtime=dict(python=platform.python_version(), openai=sdk_version()), code_revision=revision(root),
         code_hashes=code_digests(root), prompt_sha256=prompt_digest(),
         arm_order={str(q): list(arm_order(q)) for q in range(1, count + 1)},
@@ -374,6 +426,10 @@ def summary(manifest, rows, attempts, pair_lines=()):
         f"Prices per million tokens (USD): input {m['input_rate']}, cached {m['cached_rate']}, "
         f"output {m['output_rate']} ({m['price_source']}, {m['price_date']}). "
         f"FX {m['inr_per_usd']} INR per USD ({m['fx_source']}, {m['fx_date']}).",
+        'Actual expenditure: not measured here; ' + (
+            f'expected INR 0 ({ATTESTATION}=yes). The owner confirms it on the AI Studio usage page and in Cloud '
+            'Billing.' if m.get('free_tier_no_billing') else 'reconcile with the provider invoice.')
+        + ' List-price INR below is theoretical and never added to it.',
         '', '## Attempts', '',
         f"- Accepted pairs (both arms succeeded; the only scored rows): {len(pairs)}/{len(m['arm_order'])}",
         f"- Pairs started but not accepted: {len(rejected)}" + (': ' + '; '.join(rejected) if rejected else ''),

@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). **Phase 3 (storefront) is approved but has not started.** It begins in a fresh session from docs/HANDOFF.md (ADR-049). No paid API call has been made by the AI, and no measured result exists yet.
+Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (optimized assistant and evaluator) is built and tested offline. Its closeout corrections and the owner's decisions are recorded in ADR-038 to ADR-047. The API budget is strictly ₹0 (ADR-045). Phase 3 (storefront) is built, using the owner's 3D prototype (ADR-051, ADR-052), and awaits the owner's review. Phase 4 is prepared offline: the owner chose Gemini Flash-Lite (ADR-053), and the free-tier budget rule is ADR-054. The live run waits for the owner. No API call has been made by the AI, and no measured result exists yet.
 
 ## Contents
 
@@ -79,11 +79,13 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | [ADR-045](#adr-045--the-api-budget-is-0-no-paid-calls) | The API budget is ₹0: no paid calls | Phase 2 closeout | Accepted |
 | [ADR-046](#adr-046--the-owner-approves-the-wider-health-list) | The owner approves the wider health list | Phase 2 closeout | Accepted |
 | [ADR-047](#adr-047--the-owner-approves-referral-only-for-health-plus-a-factual-question) | The owner approves referral-only for health plus a factual question | Phase 2 closeout | Accepted |
-| [ADR-048](#adr-048--phase-4-provider-a-free-tier-with-gemini-as-the-leading-candidate) | Phase 4 provider: a free tier, with Gemini as the leading candidate | Phase 2 closeout | Proposed |
+| [ADR-048](#adr-048--phase-4-provider-a-free-tier-with-gemini-as-the-leading-candidate) | Phase 4 provider: a free tier, with Gemini as the leading candidate | Phase 2 closeout | Superseded by ADR-053 |
 | [ADR-049](#adr-049--hand-off-to-a-fresh-session-before-phase-3) | Hand off to a fresh session before Phase 3 | Phase 2 closeout | Accepted |
 | [ADR-050](#adr-050--storefront-art-direction-a-bottling-label-identity-per-flavour) | Storefront art direction: a bottling-label identity per flavour | Phase 3 | Superseded by ADR-052 |
 | [ADR-051](#adr-051--flask-storefront-with-a-server-decided-offer-and-a-clamped-client-timer) | Flask storefront with a server-decided offer and a clamped client timer | Phase 3 | Accepted |
 | [ADR-052](#adr-052--replace-the-storefront-design-with-the-owners-3d-prototype) | Replace the storefront design with the owner's 3D prototype | Phase 3 | Accepted |
+| [ADR-053](#adr-053--phase-4-provider-gemini-flash-lite-through-a-second-adapter) | Phase 4 provider: Gemini Flash-Lite through a second adapter | Phase 4 | Accepted |
+| [ADR-054](#adr-054--free-tier-budget-rule-billable-worst-case-0-only-with-the-owners-no-billing-statement) | Free-tier budget rule: billable worst case 0 only with the owner's no-billing statement | Phase 4 | Accepted |
 
 ## Most important decisions
 
@@ -99,7 +101,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 | --- | --- | --- |
 | Personal reasoning | Why did you choose Part A over Part C? Only you can write this, in AI_NOTES.md. | ADR-001 |
 | Drafted KB facts | Have you reviewed the ten AI-drafted entries kb-006 to kb-015 (docs/CONTENT.md asks for this)? No record of that review exists. | ADR-006 |
-| Phase 4 provider | Choose the free-tier provider and model for both arms, after re-checking its terms on the day (docs/PHASE4-PROVIDER.md). Gemini's free tier may use prompts to improve products. | ADR-048 |
+| Phase 4 live run | Re-check Gemini's terms, prices and free quota on the day; confirm no billing account; then run the smoke and paired commands in docs/PHASE4-RUN.md and grade all 30 answers yourself. | ADR-053, ADR-054 |
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
 | Phase 3 review | Phase 3 (the storefront) is approved and starts in the next session. Review it at its checkpoint, before Phase 4. | ADR-008, ADR-049 |
 
@@ -109,7 +111,7 @@ Status on 2026-12-14: Phase 1 (provider and baseline) is approved. Phase 2 (opti
 - **System architecture:** ADR-002, ADR-003, ADR-005, ADR-007, ADR-017.
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
-- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048.
+- **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054.
 - **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
@@ -1871,7 +1873,7 @@ Suggested answer: answer an allowlist of non-health facts (delivery, coupons) in
 - **Date:** 2026-12-14
 - **Phase:** Phase 2 closeout (for Phase 4)
 - **Category:** Evaluation and cost optimization
-- **Status:** Proposed (the owner chooses)
+- **Status:** Superseded by ADR-053 (the owner chose Gemini Flash-Lite)
 - **Decision maker:** AI recommendation awaiting the owner. The owner set the constraints.
 - **Related files:** [docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md), [provider.py](provider.py), [docs/SOURCES.md](docs/SOURCES.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-048" -- DECISIONS.md`)
@@ -2085,3 +2087,90 @@ Documented: the owner's message. Retrospective (AI): keeping Flask and the valid
 ### Possible interviewer follow-up
 **Q: Why commit the built bundle?**
 Suggested answer: the assignment runs as a Flask app. Committing `static/dist/` means a reviewer needs only Python to run it. `npm run build` regenerates it from `frontend/src/`.
+
+## ADR-053 — Phase 4 provider: Gemini Flash-Lite through a second adapter
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 4
+- **Category:** Evaluation and cost optimization
+- **Status:** Accepted
+- **Supersedes:** ADR-048 (the proposal it decides)
+- **Decision maker:** Owner (the provider and model); AI (the adapter design)
+- **Related files:** [provider.py](provider.py), [evaluate.py](evaluate.py), [tools/smoke.py](tools/smoke.py), [tools/publish_run.py](tools/publish_run.py), [test_gemini.py](test_gemini.py), [.env.example](.env.example), [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-053" -- DECISIONS.md`)
+
+### Problem
+Phase 4 needs a provider whose free tier can run the 30-request paired evaluation under the ₹0 budget (ADR-045). ADR-048 recommended Gemini and left the choice to the owner. On 2026-12-14 the owner answered the question "Gemini Flash-Lite (Recommended)".
+
+### Options considered
+1. Gemini `gemini-3.5-flash-lite` through its native `generateContent` API (the owner's choice).
+2. Gemini through its OpenAI-compatible Chat Completions layer. Rejected: it is in beta, it has no Responses API, and it would still need a second code path.
+3. Replace the OpenAI adapter. Rejected: the owner asked to keep it.
+
+### Final decision
+`provider.py` gains a second adapter, chosen by `PROVIDER` (`openai` by default, `gemini` in `.env.example`). `baseline.call_llm` is unchanged and both arms call it, so they always use the same provider, model and settings.
+- **Request.** One HTTPS POST per answer, with Python's standard library: system prompt, user message, `maxOutputTokens=220`. The key goes in the `x-goog-api-key` header, never the URL. Timeout 30 s per socket operation, no retries, redirects refused. Thinking and temperature are not sent, so the model default applies; the evaluator records that.
+- **Recording.** `modelVersion` becomes `model_id` and `responseId` becomes `response_id`. Thinking tokens count as output, because they are billed as output; they are also kept separately as `reasoning_tokens`. A zero count that the API omits is recorded as 0 only when `promptTokenCount` is present. Without usage, every count is None.
+- **Status.** `STOP` is completed. `MAX_TOKENS` is incomplete: the answer is kept and flagged, as before. Any other finish reason, a blocked prompt or an empty answer raises `ProviderError`. An HTTP error records its status code, such as `HTTPError 429`, but never the response body.
+- **Evaluator.** The manifest records `provider`, the Gemini settings and the requested model. A resume is refused if any of them changed.
+- **Publishing scan.** It also refuses `GEMINI_API_KEY=`, Google-style `AIza…` keys and the key header name.
+
+### Reasoning
+Documented: the owner's choice. Retrospective (AI): the standard library avoids a new dependency. Keeping the record shape and the `(text, input, output)` return value means `brew.py`, `evaluate.py` and `tools/report.py` need no Gemini-specific code beyond settings.
+
+### Trade-offs
+- Free-tier prompts may be read by human reviewers and used by Google (docs/PHASE4-PROVIDER.md). The frozen questions and the KB are fictional. A demo with real customer messages is not acceptable on this tier.
+- Thinking cannot be switched off. Whether its tokens count against the 220 cap is unverified; truncated answers are kept and flagged.
+- The adapter was tested only against a fake transport. The first real response is the owner's smoke run.
+
+### Evidence
+`test_gemini.py` has 9 adapter tests, including a real `gemini_post` stopped by the network guard, and 5 evaluator and smoke tests. No request was sent.
+
+### Interview explanation
+"Both arms go through one function, so switching provider changes both arms at once. The Gemini adapter maps its usage fields into the same record, and counts thinking tokens as output, because that is how they are billed."
+
+### Possible interviewer follow-up
+**Q: Why not the Gemini OpenAI-compatible endpoint?**
+Suggested answer: it is beta, it lacks the Responses API the first adapter uses, and the native API returns `modelVersion` and thinking tokens directly.
+
+## ADR-054 — Free-tier budget rule: billable worst case 0 only with the owner's no-billing statement
+
+- **Date:** 2026-12-14
+- **Phase:** Phase 4
+- **Category:** Evaluation and cost optimization
+- **Status:** Accepted
+- **Decision maker:** AI design implementing owner decisions ADR-045 (₹0) and ADR-053 (Gemini free tier). The owner must make the statement personally.
+- **Related files:** [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py), [test_gemini.py](test_gemini.py), [.env.example](.env.example)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-054" -- DECISIONS.md`)
+
+### Problem
+The ₹0 guard refuses any run whose worst case at published prices exceeds `BUDGET_INR`. It also requires `BUDGET_INR` to be above zero. A Gemini free-tier call has a non-zero list price but costs nothing when the project has no billing account. So the guard would block the run the owner approved, and raising the budget would break ADR-045.
+
+### Options considered
+1. Raise `BUDGET_INR` above the theoretical cost. Rejected: it breaks ADR-045 and would allow a paid run.
+2. Skip the guard for Gemini. Rejected: a project with billing linked would then be charged without any check.
+3. Keep `BUDGET_INR=0` and the guard. Treat the billable worst case as 0 only when `PROVIDER=gemini` and the owner sets `FREE_TIER_NO_BILLING=yes`, after checking Cloud Billing on the day. Always compute and print the published-price worst case as a theoretical figure.
+
+### Final decision
+Option 3, in `tools/smoke.py` (`free_tier`, `invalid`). `evaluate.py` uses the same functions.
+- Any value other than `yes`, or `PROVIDER=openai`, keeps the old behaviour: `BUDGET_INR=0` refuses every call.
+- The prices, FX rate and their sources are still required and must be above zero.
+- The manifest records `free_tier_no_billing`. A resume is refused if the statement changed.
+- `summary.md` gives actual expenditure (expected ₹0; the owner confirms it in AI Studio and Cloud Billing) separately from list-price INR. The two are never added together.
+
+### Reasoning
+Retrospective (AI): the guard cannot see the billing account, so only the owner's check can establish that a call is free. Making that check an explicit, recorded setting keeps the decision with the owner and in the run record.
+
+### Trade-offs
+- The rule trusts the owner's statement. If billing were linked, calls would be charged at list price. The theoretical figure, a few rupees for the paired run at the researched prices (docs/PHASE4-PROVIDER.md), shows that exposure.
+- An agent could set the variable. The project rules forbid agents from running live commands at all.
+
+### Evidence
+`test_gemini.py` `FreeTierTest`: refusals for a missing or wrong statement, for OpenAI, and for a negative budget or a zero rate. It also checks that the smoke check follows the same rule, and that the manifest and summary record the statement.
+
+### Interview explanation
+"The budget stayed ₹0. A free-tier call has a list price but no bill, so I separated what is billable from what it would cost at list price. Billable goes to zero only after the owner has personally checked that no billing account exists."
+
+### Possible interviewer follow-up
+**Q: What if the free quota runs out mid-run?**
+Suggested answer: without billing, Gemini refuses with HTTP 429 rather than charging. The evaluator records `HTTPError 429`, stops, keeps the incomplete run, and `--resume` reruns only the unaccepted pairs.

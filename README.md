@@ -1,6 +1,6 @@
 # Daily Brew | A + B
 
-**Phases 2 and 3 implemented offline; no live run yet, so every result below is pending. The API budget is strictly ₹0 ([ADR-045](DECISIONS.md)): no paid call is made. A new session starts with [docs/HANDOFF.md](docs/HANDOFF.md).** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
+**Phases 2 and 3 implemented offline, and Phase 4 prepared for the owner's free-tier Gemini run ([docs/PHASE4-RUN.md](docs/PHASE4-RUN.md)); no live run yet, so every result below is pending. The API budget is strictly ₹0 ([ADR-045](DECISIONS.md)): no paid call is made. A new session starts with [docs/HANDOFF.md](docs/HANDOFF.md).** See [Start here](START-HERE.md), [the reviewed design](docs/ARCHITECTURE.md) and [the decision record](DECISIONS.md). No runtime dependencies for these offline checks. From this folder with Python 3.11+ run
 
 ```powershell
 python -X utf8 catalog.py --check
@@ -51,7 +51,7 @@ Still to do: actual transcripts and measured results. Add the five-minute clean 
 
 ## Owner-run live baseline (not yet run, unverified)
 
-**Do not run the paid commands below while the budget is ₹0** ([ADR-045](DECISIONS.md)): that means `tools/smoke.py --live`, `baseline.py` and `evaluate.py --live`. `BUDGET_INR=0` in `.env.example` makes the tools refuse them. Phase 4 is planned on a genuinely free tier ([docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md), ADR-048), with both arms on the same provider, model and settings. The commands are kept for a future, owner-approved budget.
+**Only the owner runs the live commands below** (`tools/smoke.py --live`, `baseline.py`, `evaluate.py --live`), following [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md). The budget stays ₹0 ([ADR-045](DECISIONS.md)). `BUDGET_INR=0` makes the tools refuse every call unless `PROVIDER=gemini` and the owner sets `FREE_TIER_NO_BILLING=yes` after confirming the Gemini project has no billing account ([ADR-053](DECISIONS.md), [ADR-054](DECISIONS.md)). Both arms use the same provider, model and settings. The OpenAI adapter is kept unchanged for `PROVIDER=openai`.
 
 Nothing below has been run against the real API in this repo. Run the commands from this folder after checking access, current prices and the dated FX rate. `tools/smoke.py` refuses `--live` until prices, FX and budget are set.
 

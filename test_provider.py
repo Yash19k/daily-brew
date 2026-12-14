@@ -95,7 +95,8 @@ class OfflineTest(unittest.TestCase):
         env = mock.patch.dict(os.environ)
         env.start()
         self.addCleanup(env.stop)
-        for key in [k for k in os.environ if k.startswith('OPENAI_') or k in SMOKE_SETTINGS]:
+        for key in [k for k in os.environ if k.startswith(('OPENAI_', 'GEMINI_')) or k in SMOKE_SETTINGS
+                    or k in ('PROVIDER', 'FREE_TIER_NO_BILLING')]:
             del os.environ[key]
         os.environ.update(OPENAI_API_KEY=FAKE_KEY, OPENAI_MODEL=FAKE_MODEL)
         provider.CALLS.clear()

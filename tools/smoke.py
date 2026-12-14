@@ -1,7 +1,11 @@
 """Owner-run smoke check for the baseline provider path.
 
 python -X utf8 tools/smoke.py         offline: settings and a worst-case spend estimate, no request
-python -X utf8 tools/smoke.py --live  one paid request through baseline.answer, then the usage trace
+python -X utf8 tools/smoke.py --live  one request through baseline.answer, then the usage trace
+
+PROVIDER picks the adapter (provider.py). With PROVIDER=gemini and FREE_TIER_NO_BILLING=yes, the owner's
+statement that the Gemini project has no billing account, the billable worst case is 0 (ADR-054); the
+published-price worst case is still printed as a theoretical figure.
 """
 import argparse
 import json
@@ -22,6 +26,16 @@ NUMBERS = ('INPUT_USD_PER_MILLION', 'OUTPUT_USD_PER_MILLION', 'USD_TO_INR', 'BUD
 NEEDED = NUMBERS + ('PRICE_DATE', 'PRICE_SOURCE', 'FX_DATE', 'FX_SOURCE')
 # The SDK also reads these from the process environment only. Report them, never their values.
 SDK_OVERRIDES = ('OPENAI_BASE_URL', 'OPENAI_ORG_ID', 'OPENAI_PROJECT_ID', 'OPENAI_CUSTOM_HEADERS')
+ATTESTATION = 'FREE_TIER_NO_BILLING'  # set only by the owner, after checking Cloud Billing; only 'yes' counts
+
+
+def free_tier(values):
+    """True only for PROVIDER=gemini with FREE_TIER_NO_BILLING=yes. OpenAI has no free tier."""
+    try:
+        name = provider.provider_name(values)
+    except provider.MissingCredentials:
+        return False
+    return name == 'gemini' and str(values.get(ATTESTATION, '')).strip().lower() == 'yes'
 
 
 def input_bound(prompt_bytes):
@@ -36,6 +50,12 @@ def positive(text):
     except InvalidOperation:
         return None
     return number if number.is_finite() and number > 0 else None
+
+
+def invalid(values, names):
+    """Names whose value is not a finite number above zero. BUDGET_INR=0 is valid only on the free tier (ADR-054)."""
+    return [k for k in names if positive(values[k]) is None
+            and not (k == 'BUDGET_INR' and free_tier(values) and str(values[k]).strip() in ('0', '0.0', '0.00'))]
 
 
 def worst_case_inr(prompt_bytes, values, calls=PLANNED_CALLS):
@@ -61,13 +81,24 @@ def main(argv=None):
 
     prompt = baseline.SYSTEM_PROMPT.format(kb=baseline.load_kb()) + QUESTION
     prompt_bytes = len(prompt.encode('utf-8'))
-    print(f"model={setting('OPENAI_MODEL', values.get('OPENAI_MODEL'))}; key={setting('OPENAI_API_KEY', 'set')}")
-    overrides = [k for k in SDK_OVERRIDES if os.environ.get(k)]
+    try:
+        name = provider.provider_name(values)
+    except provider.MissingCredentials as exc:
+        sys.exit(str(exc))
+    key_name, model_name = provider.PROVIDERS[name]
+    print(f"model={setting(model_name, values.get(model_name))}; key={setting(key_name, 'set')}")
+    print(f'provider={name}')
+    overrides = [k for k in SDK_OVERRIDES if os.environ.get(k)] if name == 'openai' else []
     if overrides:
         print('WARNING: the SDK will also use ' + ', '.join(overrides) + ' from the environment. '
               'Unset them unless intended.')
-    print(f'settings: store=False reasoning=none max_output_tokens={provider.MAX_OUTPUT_TOKENS} '
-          f'timeout_s={provider.TIMEOUT_S} (each of connect, read, write, pool; not a total) retries=0')
+    if name == 'gemini':
+        print(f'settings: generateContent max_output_tokens={provider.MAX_OUTPUT_TOKENS} thinking=model default '
+              f'(not sent) temperature=not sent timeout_s={provider.TIMEOUT_S} (per socket operation; not a total) '
+              'retries=0 redirects=refused')
+    else:
+        print(f'settings: store=False reasoning=none max_output_tokens={provider.MAX_OUTPUT_TOKENS} '
+              f'timeout_s={provider.TIMEOUT_S} (each of connect, read, write, pool; not a total) retries=0')
     print(f"KB files in prompt={len(list((ROOT / 'kb').glob('*')))} prompt_bytes={prompt_bytes} "
           f'input_token_bound={input_bound(prompt_bytes)}')
     missing = [k for k in NEEDED if not values.get(k, '').strip()]
@@ -76,16 +107,22 @@ def main(argv=None):
         if live:
             sys.exit('Live call blocked until prices, FX, their sources and budget are set.')
         return
-    invalid = [k for k in NUMBERS if positive(values[k]) is None]
-    if invalid:
-        sys.exit('Spend estimate blocked: ' + ', '.join(invalid) + ' must each be a finite number above zero.')
+    bad = invalid(values, NUMBERS)
+    if bad:
+        sys.exit('Spend estimate blocked: ' + ', '.join(bad) + ' must each be a finite number above zero.')
     total = worst_case_inr(prompt_bytes, values)
     budget = Decimal(values['BUDGET_INR'])
     print(f"worst case INR: {worst_case_inr(prompt_bytes, values, 1):.4f} per call, {total:.2f} for "
           f"{PLANNED_CALLS} planned calls, budget {budget}")
+    if free_tier(values):
+        print(f'billable worst case INR: 0 ({ATTESTATION}=yes: no billing account, so the free tier refuses rather '
+              'than bills). The figure above is theoretical, at published prices.')
+        total = Decimal(0)
+    elif values.get(ATTESTATION, '').strip():
+        print(f'{ATTESTATION} ignored: it applies only to PROVIDER=gemini')
     print(f"prices {values['PRICE_DATE']} ({values['PRICE_SOURCE']}), FX {values['FX_DATE']} ({values['FX_SOURCE']})")
     if not live:
-        print('No request sent. Add --live to send one paid request.')
+        print('No request sent. Add --live to send one request.')
         return
     if total > budget:
         sys.exit('Live call blocked: worst case exceeds BUDGET_INR.')
