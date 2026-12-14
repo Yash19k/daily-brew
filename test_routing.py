@@ -6,6 +6,7 @@ not that it generalises. The owner's held-out set is separate and is not predict
 """
 import ast
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -161,6 +162,32 @@ class HealthTest(unittest.TestCase):
     def test_medium_is_not_medicine(self):
         self.assertEqual(routing.health_terms("medium roast, medium grind, medium bottle"), [])
 
+    def test_review_gaps_in_the_policy_areas(self):
+        # Found by the independent review: Hinglish heart, drug names, Hinglish pregnancy, "bad"/"theek" intake.
+        for case in ["Mujhe heart ki problem hai, kitna caffeine hai?", "I'm on warfarin, how much caffeine?",
+                     "I take lisinopril every morning", "Main umeed se hoon, ek bottle chalegi?",
+                     "I'm 7 months along, is cold brew ok?", "I am lactating, can I have one?",
+                     "Mujhe sugar hai, Classic le sakti hoon?", "Is it bad for me to drink 3 bottles a day?",
+                     "Kya roz 3 bottle peena theek hai?"]:
+            with self.subTest(case=case):
+                self.assertTrue(routing.health_terms(case), case)
+        for case in ["Kya Classic mein sugar hai?", "Is it bad to keep a bottle outside overnight?",
+                     "Is it a problem if my order is late?", "Can I drink it if the bottle went bad?",
+                     "See you in April", "I meditate daily", "Is the pack price okay for two bottles?"]:
+            with self.subTest(case=case):
+                self.assertEqual(routing.health_terms(case), [], case)
+
+    def test_guards_that_mutation_testing_showed_untested(self):
+        self.assertEqual(routing.health_terms("Does meditation help me focus?"), [])          # near miss, not "medication"
+        self.assertTrue(routing.health_terms("Is drinking cold brew safe for me?"))           # personal, no rate
+        self.assertEqual(routing.health_terms("Is it okay to drink cold brew left out for a day?"), [])  # duration
+        self.assertTrue(routing.health_terms("Dil ka rog hai, cold brew pee sakta hoon?"))  # Hinglish heart
+
+    def test_unicode_disguises_are_normalised(self):
+        for case in ["Ｉ'ｍ ｐｒｅｇｎａｎｔ", "preg\u200bnant", "prégnant", "PREGNANT"]:
+            with self.subTest(case=case):
+                self.assertIn('pregnant', routing.health_terms(case))
+
     def test_intake_safety_is_labelled(self):
         self.assertEqual(routing.health_terms("how many bottles a day are safe?"), ['intake safety'])
 
@@ -173,6 +200,25 @@ class TrackingTest(unittest.TestCase):
 
     def test_policy_and_order_facts_are_not_tracking(self):
         for case in NOT_TRACKING:
+            with self.subTest(case=case):
+                self.assertFalse(routing.is_tracking(case), case)
+
+
+    def test_a_supplied_order_number_does_not_hide_the_request(self):
+        for case in ["My order 77310 is late.", "my parcel 4471 is delayed", "my order no. 77310 is stuck",
+                     "Order 4471 is late", "Has my order 4471 shipped?", "Can you check order 4471 for me?",
+                     "Why hasn't my order 4471 come yet?"]:
+            with self.subTest(case=case):
+                self.assertTrue(routing.is_tracking(routing.redact(case)), case)
+        self.assertFalse(routing.is_tracking(routing.redact("Order 4471: how many days does delivery take?")))
+
+    def test_more_status_phrasings(self):
+        for case in ["Is my order on the way?", "my order is still not here", "yaar order aaya hi nahi",
+                     "Tracking says delivered but nothing came", "My order was supposed to arrive yesterday"]:
+            with self.subTest(case=case):
+                self.assertTrue(routing.is_tracking(case), case)
+        for case in ["The order number is not here in the email", "Order number nahi mila",
+                     "Is the shipping late on weekends?", "Where can I check my order number?"]:
             with self.subTest(case=case):
                 self.assertFalse(routing.is_tracking(case), case)
 
@@ -198,6 +244,14 @@ class OrderIdTest(unittest.TestCase):
                 self.assertIsNone(routing.order_id(text))
 
 
+    def test_pin_codes_and_payment_references_are_never_echoed_as_order_numbers(self):
+        for text in ("My order hasn't arrived, my pin code is 400001", "I paid with card ending 4242, where is it?",
+                     "UPI ref 123456789, where is my order?", "tracking number 1Z999AA10123456784"):
+            with self.subTest(text=text):
+                self.assertIsNone(routing.order_id(text))
+        self.assertEqual(routing.order_id("tracking order 4471"), '4471')
+
+
 class RedactTest(unittest.TestCase):
     def test_each_identifier_type(self):
         self.assertEqual(routing.redact("mail me at sam.k+1@example.co.in"), "mail me at [email]")
@@ -208,9 +262,28 @@ class RedactTest(unittest.TestCase):
         self.assertEqual(routing.redact("order no. A-1234 late"), "order no. [order number] late")
         self.assertEqual(routing.redact("it's 552310"), "it's [order number]")
         # An unlabelled code shaped like an ID (letters plus 4+ digits) is redacted too; short codes stay.
-        self.assertEqual(routing.redact("My ref is A-77310, ok?"), "My ref is [order number], ok?")
+        self.assertEqual(routing.redact("It's A-77310, ok?"), "It's [order number], ok?")
+        self.assertEqual(routing.redact("My ref is A-77310, ok?"), "My ref is [number], ok?")  # not an order
         self.assertEqual(routing.redact("DB123456 hasn't come"), "[order number] hasn't come")
         self.assertEqual(routing.redact("Is coupon SAVE20 valid for 200ml?"), "Is coupon SAVE20 valid for 200ml?")
+
+    def test_more_identifier_formats(self):
+        # Found by the independent review; each reached the provider before.
+        cases = {"My name is Rahul Sharma. How long?": "My name is [name]. How long?",
+                 "Mera naam Rahul hai aur order kahan hai?": "Mera naam [name] hai aur order kahan hai?",
+                 "Call me on (987) 654-3210, ok?": "Call me on [phone], ok?", "or 987.654.3210": "or [phone]",
+                 "my order is DB_99812, ok?": "my order is [order number], ok?",
+                 "ref ORD/2024/5531 ok": "ref [number] ok", "id 1Z999AA10123456784 ok": "id [order number] ok",
+                 "I live at 12 MG Road, Bengaluru 560001": "I live at [address]",
+                 "change my address to Flat 4, 12 MG Road, Pune": "change my address to [address]",
+                 "mail rahul@gmail now": "mail [email] now"}
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), expected)
+        for text in ("My address is wrong, how do I change it?", "I live in Pune", "Do you deliver to pin code 400001?",
+                     "Order dispatch on 14-12-2026?"):
+            with self.subTest(text=text):
+                self.assertEqual(routing.redact(text), text)
 
     def test_ordinary_text_is_unchanged(self):
         text = "Keep at 2–6°C, 200 ml × 6 pack for ₹540 (MRP ₹600), finish within 7 days, since 2024. Ratio 1:8."
@@ -346,7 +419,7 @@ class StaticTest(unittest.TestCase):
                 imports |= {alias.name.split('.')[0] for alias in node.names}
             elif isinstance(node, ast.ImportFrom):
                 imports.add((node.module or '').split('.')[0])
-        self.assertLessEqual(imports, {'difflib', 're'})
+        self.assertLessEqual(imports, set(sys.stdlib_module_names))
 
 
 if __name__ == '__main__':

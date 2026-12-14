@@ -368,9 +368,8 @@ class DevelopmentCaseTest(OfflineTest):
         self.assertTrue(sdk.requests)  # most cases did reach the (fake) model
 
     # Known production bugs: each test states the correct behaviour and is expected to fail until fixed.
-    @unittest.expectedFailure
     def test_status_complaint_with_an_inline_order_number_is_tracking(self):
-        """BUG routing.detect: "[order number]" between "my order" and "is late" breaks the tracking pattern."""
+        """Fixed: routing.detect: "[order number]" between "my order" and "is late" breaks the tracking pattern."""
         sdk = self.fake_sdk(fake_response(fake_usage()))  # also "my parcel 4471 is delayed", "order no. 77310 is stuck"
         row = answer('My order 77310 is late.')
         self.assertEqual((row['route'], row['provider_calls'], sdk.requests), ('tracking', 0, []))

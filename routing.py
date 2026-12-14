@@ -6,14 +6,19 @@ the order number is found. Every rule is general vocabulary, never evaluation wo
 """
 import difflib
 import re
+import unicodedata
 
 MAX_CHARS = 500
 ORDER_TAG, EMAIL_TAG, PHONE_TAG = '[order number]', '[email]', '[phone]'
+NAME_TAG, ADDRESS_TAG, NUMBER_TAG = '[name]', '[address]', '[number]'
 
 
 def _norm(text):
-    """Lower-case text with curly apostrophes made straight."""
-    return (text or '').lower().replace('’', "'").replace('‘', "'")
+    """Lower-case text for matching: full-width letters folded, accents, zero-width and other format
+    characters dropped, curly apostrophes made straight ("Ｐｒｅｇ​nánt" -> "pregnant")."""
+    text = unicodedata.normalize('NFKD', text or '')
+    text = ''.join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != 'Cf')
+    return unicodedata.normalize('NFKC', text).lower().replace('’', "'").replace('‘', "'")
 
 
 # ---------------------------------------------------------------- clauses and validation
@@ -40,17 +45,20 @@ def validate(question):
 # Word families from the KB health policy (pregnancy, heart conditions, medication), widened to
 # common personal medical conditions, with Hinglish equivalents. A bare "heart" is figurative.
 _CONDITIONS = re.compile(r"""\b(?:
-    pregnan\w* | expecting\s+(?:a\s+)?(?:baby|child) | trimesters? | breast[- ]?feed\w* | nursing
+    pregnan\w* | expecting\s+(?:a\s+)?(?:baby|child) | trimesters? | breast[- ]?feed\w* | nursing | lactat\w*
   | (?:i'?m|i\s+am|we'?re|we\s+are|she'?s|she\s+is|wife\s+is)\s+expecting(?=\s*(?:[,.?!;]|$))
-  | garbh\w* | pet\s+se
+  | (?:months?|weeks?)\s+along | garbh\w* | pet\s+se | umm?eed\s+se
   | heart\s+(?:conditions?|problems?|diseases?|patients?|issues?|attacks?|surgery|medications?|medicines?|meds|pills?)
   | for\s+my\s+heart | cardiac | pacemaker | palpitations? | arrhythmias? | blood\s+pressure | bp | hypertension
-  | dil\s+(?:ki|ka|ke)\s+(?:bimari|beemari|bimaari|mareez|mariz|rog|problem|dawai|dawa)
+  | (?:dil|heart)\s+(?:ki|ka|ke)\s+(?:bimari|beemari|bimaari|mareez|mariz|rog|problem|dikkat|takleef|dawai|dawa)
   | medications? | medicines? | meds | pills? | tablets? | capsules? | prescriptions? | prescribed
   | antidepressants? | antibiotics? | insulin | dawai | dawaai | dawa | goli | goliyan
+  | \w{2,}(?:olol|pril|sartan|statin|formin|farin|azepam|azolam|oxetine|dipine|prazole|cycline|cillin|mycin|floxacin)
   | diabet\w* | allerg\w* | kidneys? | liver | doctors? | (?:medical|health)\s+(?:conditions?|issues?|problems?)
-  | sugar\s+(?:patient|ki\s+bimari|ka\s+mareez) | bimar\w* | beemar\w*
+  | sugar\s+(?:patient|ki\s+bimari|ka\s+mareez) | (?:mujhe|muje|mujko)\s+(?:\w+\s+)?sugar | bimar\w* | beemar\w*
 )\b""", re.X)
+# The drug-name stems above (-olol, -pril, -statin, -formin, -farin, ...) are standard generic-name endings:
+# "I'm on warfarin" names a medication without the word "medication".
 
 # Spelling variants: tokens of 6+ letters close to one of these, with the same first two letters.
 _FUZZY = ('pregnant', 'pregnancy', 'trimester', 'breastfeeding', 'medication', 'medicine', 'prescription',
@@ -59,8 +67,9 @@ _FUZZY = ('pregnant', 'pregnancy', 'trimester', 'breastfeeding', 'medication', '
 _NEAR_MISSES = {'meditation', 'mediation'}   # ordinary words within one letter of a medical term
 
 # Intake-safety: "is this amount or frequency of drinking safe?" Buying and storing are not intake.
-_SAFETY = re.compile(r"\b(?:safe|safely|unsafe|harmful|harm|risky|too\s+much|overdose|side[- ]?effects?|limit"
-                     r"|max|maximum|okay|ok|fine|alright|zyada|jyada|nuksan|nuksaan)\b")
+_SAFETY = re.compile(r"\b(?:safe|safely|unsafe|harmful|harm|hurt|bad|risky|problem|too\s+(?:much|many)|overdose"
+                     r"|side[- ]?effects?|limit|max|maximum|okay|ok|fine|alright|zyada|jyada|nuksan|nuksaan"
+                     r"|theek|thik|sahi)\b")
 _AMOUNT = re.compile(r"\b(?:how\s+(?:many|much)|kitn[aie])\b(?!\s+(?:days?|din|hours?|ghante|weeks?|hafte"
                      r"|months?|time|long|der|degrees?)\b)")
 _RATE = re.compile(r"(?<!for )(?<!within )(?<!after )\b(?:a|per|each|every)\s+(?:day|week)\b"
@@ -117,12 +126,15 @@ _LOOKUP = r"(?!\s*(?:number|no\b|id\b|address|pata))"     # "my order number" is
 _W = r"(?:\S+\s+)"                                         # one intervening word
 _MY = rf"(?:my|our)\s+{_W}{{0,2}}?{_THING}\b{_LOOKUP}"
 _NEG = r"(?:(?:has|have|had|did|does|do|is|are|was)\s*n[o']?t|not|never|yet\s+to)"
-_ARRIVE = r"(?:arriv\w*|come|came|reach\w*|delivered|received|shown\s+up|turned\s+up)"
+_ARRIVE = r"(?:arriv\w*|come|came|reach\w*|delivered|received|shown\s+up|turned\s+up|here)"
+# A supplied order number next to a state or a request to look it up is always about that one order.
+_STATE = (r"(?:late|delayed|overdue|stuck|missing|lost|shipped|dispatched|arrived|delivered|reached|status"
+          r"|track\w*|where|kahan|kidhar|kab|check|aaya|aayi|mila|mili)")
 _TRACKING = [re.compile(p) for p in (
     rf"\bwhere(?:'s|s|\s+is|\s+are)?\s+{_MY}",
     rf"\b{_MY}[^.?!;]*\bwhere(?:'s|s|\s+is)\s+it\b",
     r"\bwhere(?:'s|s|\s+is)?\s+(?:the\s+)?order\s+(?:no\.?|number|id)?\s*[:#]?\s*(?:\[order number\]|\d)",
-    rf"\b{_ONE}\s+{_W}{{0,3}}?{_NEG}\s+{_W}{{0,2}}?{_ARRIVE}\b",
+    rf"\b{_ONE}\b{_LOOKUP}\s+{_W}{{0,3}}?{_NEG}\s+{_W}{{0,2}}?{_ARRIVE}\b",
     rf"\b{_NEG}\s+(?:yet\s+)?(?:received|got|gotten|get)\s+(?:my|our|the)\s+{_W}{{0,2}}?{_THING}\b",
     rf"\bwhy\s+(?:has|have|did|is|was)(?:\s*n'?t|\s+not)?\s+{_MY}",
     rf"\b(?:has|have|did|is|was)\s+{_MY}\s+(?:been\s+|yet\s+)?(?:ship\w*|dispatch\w*|sent|deliver\w*|arriv\w*|reach\w*"
@@ -139,8 +151,13 @@ _TRACKING = [re.compile(p) for p in (
     r"|nhi|nai|kab)\b",
     rf"\b(?:kahan|kaha|kahaan|kidhar|kab)\b(?:\s+\S+){{0,3}}?\s+{_HI_MINE}\s+{_HI_THING}\b",
     rf"\b{_HI_THING}\b{_LOOKUP}\s+{_W}{{0,2}}?(?:kahan|kaha|kahaan|kidhar)\s+(?:hai|he|h)\b",
-    rf"\b{_HI_THING}\s+{_W}{{0,4}}?(?:nahi|nahin|nhi|nai)\s+(?:aaya|aayi|aya|ayi|mila|mili|pahuncha|pahunchi"
+    rf"\b{_HI_THING}\b{_LOOKUP}\s+{_W}{{0,4}}?(?:nahi|nahin|nhi|nai)\s+(?:aaya|aayi|aya|ayi|mila|mili|pahuncha|pahunchi"
     r"|pahucha)\b",
+    rf"\b{_HI_THING}\b{_LOOKUP}\s+{_W}{{0,3}}?(?:aaya|aayi|aya|ayi|mila|mili|pahuncha|pahunchi)\s+(?:hi\s+)?(?:nahi|nahin|nhi|nai)\b",
+    rf"{re.escape(ORDER_TAG)}[^.?!;]*\b{_STATE}\b|\b{_STATE}\b[^.?!;]*{re.escape(ORDER_TAG)}",
+    rf"\b{_MY}\s+{_W}{{0,2}}?on\s+(?:the|its)\s+way\b",
+    rf"\b{_MY}\s+{_W}{{0,2}}?(?:supposed|meant|due|expected)\s+to\b",
+    r"\btracking\s+(?:says|shows|said|showed)\b",
 )]
 
 
@@ -165,13 +182,22 @@ def is_order_context(clause):
 
 
 # ---------------------------------------------------------------- identifiers and redaction
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE = re.compile(r"(?<![\w+])(?:\+?91[\s-]?)?\d(?:[\s-]?\d){9,}(?!\w)")
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*")              # also "name@gmail" without a domain ending
+_PHONE = re.compile(r"(?<![\w+])\+?\(?\d(?:[\s().-]{0,2}\d){9,}(?!\w)")  # 10+ digits: +91 98765 43210, (987) 654-3210
+_NAME = re.compile(r"\b(?:my\s+name\s+is|my\s+name's|mera\s+naam)\s+([^,.?!;]+?)(?=\s*(?:[,.?!;]|\b(?:hai|and|aur)\b|$))",
+                   re.I)
+# A street address carries a number; "my address is wrong" and "I live in Pune" are not redacted.
+_ADDRESS = re.compile(r"\b(?:i\s+live\s+(?:at|in)|(?:my\s+)?(?:new\s+)?address\s+(?:is|to))\s+(?=[^.?!;]*\d)([^.?!;]+)", re.I)
 _LABELLED = re.compile(r"(?:#|\border\b(?:\s*(?:no\.?|num(?:ber)?|id|#))?(?:\s+is)?\s*[:#-]?)\s*([a-z0-9][a-z0-9-]*)",
                        re.I)
 _DIGITS = re.compile(r"(?<![\w@.+#-])\d{4,}(?![\w@-]|[.,]\d)")
-_CODE = re.compile(r"(?<![\w@.+#-])[a-z]{1,6}-?\d{4,}[a-z0-9-]*(?![\w@])", re.I)   # A-77310, DB123456
-_MONEY_OR_PLACE = re.compile(r"(?:₹|\brs\.?|\binr|\bmrp|\bpin\s*(?:code)?|\bpincode|\bzip)\s*[:.]?\s*$", re.I)
+_CODE = re.compile(r"(?<![\w@.+#/-])[a-z]{1,6}[-_/]?\d{4,}[\w/-]*(?![\w@])", re.I)   # A-77310, DB_99812, ORD/2024/5531
+_TOKEN = re.compile(r"(?<![\w@.+#/-])(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){4})[a-z0-9]{8,}(?![\w@])", re.I)  # 1Z999AA1012345
+# A number right after these words is a payment, card or parcel reference, not an order number to echo.
+_NOT_ORDER = re.compile(r"\b(?:card|ending|upi|ref|reference|transaction|txn|utr|awb|account|a/c|tracking|invoice)\b"
+                        r"(?:\s+(?:no\.?|number|id|is|in|with))*\s*[:#-]?\s*$", re.I)
+_MONEY_OR_PLACE = re.compile(r"(?:₹|\brs\.?|\binr|\bmrp|\bpin\s*(?:code)?|\bpincode|\bzip)\s*(?:is\s+|no\.?\s*|number\s*)?"
+                             r"[:.]?\s*$", re.I)
 _UNIT = re.compile(r"\s*(?:ml|l|ltr|litres?|liters?|mg|g|gm|kg|packs?|bottles?|cups?|pcs|pieces?|rs|rupees?|inr"
                    r"|days?|hours?|hrs?|mins?|minutes?|weeks?|years?|degrees?)(?![a-z])|\s*(?:/-|%|°)", re.I)
 
@@ -190,7 +216,7 @@ def _order_spans(text):
         start, end = m.start(1), m.start(1) + len(raw)
         if len(raw) >= 3 and re.search(r"\d", raw) and not _is_quantity(text, start, end):
             spans.append((start, end))
-    for m in _CODE.finditer(text):   # an unlabelled code shaped like an ID is still personal
+    for m in (*_CODE.finditer(text), *_TOKEN.finditer(text)):   # an unlabelled ID-shaped code is still personal
         end = m.start() + len(m.group().rstrip('-'))
         if not (any(s <= m.start() < e for s, e in spans) or _is_quantity(text, m.start(), end)):
             spans.append((m.start(), end))
@@ -203,8 +229,10 @@ def _order_spans(text):
 
 
 def _redact_contacts(text):
-    """Replace email addresses and phone numbers (10+ digits, optional +91) with placeholders."""
-    return _PHONE.sub(PHONE_TAG, _EMAIL.sub(EMAIL_TAG, text))
+    """Replace email addresses, phone numbers, a self-stated name and a street address with placeholders."""
+    text = _PHONE.sub(PHONE_TAG, _EMAIL.sub(EMAIL_TAG, text))
+    text = _NAME.sub(lambda m: m.group()[:m.start(1) - m.start()] + NAME_TAG, text)
+    return _ADDRESS.sub(lambda m: m.group()[:m.start(1) - m.start()] + ADDRESS_TAG, text)
 
 
 def _sanitise(value):
@@ -215,16 +243,17 @@ def _sanitise(value):
 def order_id(text):
     """The first clearly supplied order identifier, sanitised; None if there is none."""
     clean = _redact_contacts(text or '')
-    spans = _order_spans(clean)
+    spans = [(s, e) for s, e in _order_spans(clean) if not _NOT_ORDER.search(clean[:s])]
     return _sanitise(clean[spans[0][0]:spans[0][1]]) if spans else None
 
 
 def redact(text):
-    """Replace order identifiers, email addresses and phone numbers with placeholders."""
+    """Replace identifiers, email addresses, phone numbers, names and street addresses with placeholders."""
     text = _redact_contacts(text or '')
     for start, end in reversed(_order_spans(text)):
+        tag = NUMBER_TAG if _NOT_ORDER.search(text[:start]) else ORDER_TAG
         start -= text[start - 1:start] == '#'          # "#4471" becomes "[order number]", not "#[order number]"
-        text = text[:start] + ORDER_TAG + text[end:]
+        text = text[:start] + tag + text[end:]
     return text
 
 
