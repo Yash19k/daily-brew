@@ -94,6 +94,8 @@ class NormalisationTest(unittest.TestCase):
         self.assertNotIn('offer', terms('depending on pin code'))      # postal code, not a coupon code
         self.assertEqual(terms('What is it made of?'), ['ingredient'])
         self.assertEqual(terms('How is it made?'), ['brewing'])
+        self.assertEqual(terms('I ordered last week'), ['ordered', 'week'])  # "last week" is past time
+        self.assertEqual(terms('How long will it last?'), ['finish'])          # "last" as in "keep fresh"
 
     def test_unicode_apostrophes_plurals_and_numbers(self):
         self.assertEqual(terms('Don’t you have deliveries?'), ['delivery'])
@@ -329,6 +331,24 @@ class NegativeTest(unittest.TestCase):
         self.assertFalse(result['supported'])
         self.assertEqual(row(result, HAZELNUT)['excluded'], 'product name or type only')
         self.assertIn('hazelnut', result['entity_terms'])
+
+    def test_one_incidental_word_or_a_unit_word_is_not_evidence(self):
+        for question, entry, reason in [('Which football team won the league last season?', TIMELINE,
+                                         'one incidental word only'),        # "team" is from "support team"
+                                        ('Which paper should I read today?', FILTERING, 'one incidental word only'),
+                                        ('I ordered last week', COLD_STORAGE, 'unit word only')]:
+            with self.subTest(question=question):
+                result = ask(question)
+                self.assertEqual((result['supported'], result['evidence']), (False, []))
+                self.assertEqual(row(result, entry)['excluded'], reason)
+
+    def test_one_concept_word_or_a_word_with_a_product_is_evidence(self):
+        for question, expected in [('Can you deliver to my office instead?', ADDRESS),
+                                   ('pin code 400001', TIMELINE),
+                                   ('Is sunlight bad for beans?', BEAN_STORAGE),
+                                   ('How do I use a paper filter?', FILTERING)]:
+            with self.subTest(question=question):
+                self.assertIn(expected, ask(question)['evidence'])
 
     def test_product_name_only_question_is_supported(self):
         result = ask('Tell me about Classic')

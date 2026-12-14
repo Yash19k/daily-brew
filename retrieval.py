@@ -4,6 +4,8 @@ Steps: normalise text into content terms (concept table, light plural stemming, 
 misspelt query words, score entries by IDF, add answer-type signals, drop other-flavour and
 other-product-type entries, then keep entries near the top score. Entry IDs and file order are
 only the last tie-break; every rule here comes from general vocabulary, the KB and products/.
+The concept table is also the curated domain vocabulary: an entry matched only by a unit word,
+or only by one KB word outside the table (such as "team" from "support team"), is not evidence.
 """
 import difflib
 import json
@@ -33,7 +35,7 @@ CONCEPTS = {
     'ship': 'dispatch dispatched shipping shipped shipment bhejna bheja bhejenge',
     'delivery': 'deliver delivered delivering arrive arrived arriving arrival reach pahunchne pahunchega '
                 'pahunchegi pahunch aayega aayegi aaega',
-    'address': 'pata',
+    'address': 'pata', 'pincode': 'postcode zipcode',
     'change': 'changed changing badalna badalni badlo badal update modify wrong edit fix',
     'price': 'cost mrp rate rupee rs inr daam keemat kimat priced pricing',
     'ml': 'size volume litre liter millilitre milliliter',
@@ -74,6 +76,7 @@ PHRASES = [  # applied before tokenising
     (r'\bpin[\s-]*codes?\b', ' pincode '),                  # postal code, not a discount code
     (r'\b(?:pata\s+(?:nahi|nahin|nhi)|(?:nahi|nahin|nhi)\s+pata)\b', ' '),  # "don't know", not "address"
     (r'\bmade\s+(?:of|from|with)\b', ' ingredient '),       # bare "made" means brewing
+    (r'\blast(?=\s+(?:night|week|weekend|month|year|season|time|order)s?\b)', ' '),  # "last week" is past, not "lasts"
     (r'₹', ' rupee '), (r'°\s*c\b', ' celsius '),
 ]
 # Answer types: (question cue, fact pattern an answering entry contains). Price is cued by the price term.
@@ -215,12 +218,17 @@ def rank(words, kinds, flavours, types, index):
         if not matched:
             continue
         topical = [w for w in matched if w not in index['entities']]
-        on_topic = any(w not in UNIT_TERMS for w in topical)   # a signal needs evidence beyond a unit word
+        content = [w for w in topical if w not in UNIT_TERMS]
+        on_topic = bool(content)   # a signal needs evidence beyond a unit word
         signals = sorted(kinds & index['facts'][entry_id]) if on_topic else []
         weight = sum(index['idf'][w] for w in matched)
         reason = exclusion(entry_id, flavours, types, index)
         if not reason and asks_content and not topical:
             reason = 'product name or type only'
+        elif not reason and asks_content and not content:
+            reason = 'unit word only'
+        elif not reason and len(content) == 1 and content[0] not in CONCEPTS and topical == matched:
+            reason = 'one incidental word only'   # e.g. "team" from "support team": no curated concept, no product
         rows.append({'id': entry_id, 'score': round(weight + SIGNAL_BONUS * len(signals), 3),
                      'matched': matched, 'signals': signals, 'excluded': reason,
                      'coverage': round(weight / index['coverage_total'][entry_id], 3)})
