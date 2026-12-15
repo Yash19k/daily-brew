@@ -1,3 +1,4 @@
 # Check out text files with LF, as in the supplied ZIP, whatever core.autocrlf says.
 # Without this, a Windows clone gets CRLF and the supplied test_catalog_drift fails on kb-016.json.
 * text=auto eol=lf
+static/film/*.mp4 filter=lfs diff=lfs merge=lfs -text

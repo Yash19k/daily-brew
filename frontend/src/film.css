@@ -1,0 +1,57 @@
+/* Brand film section (ADR-059). The markup is server-rendered in templates/product.html,
+   between the pour scene and the reviews, only when the film file exists. */
+#film {
+  --film-cream: #fff0d8;
+  --film-orange: #ff9e67;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 96px);
+  padding: clamp(60px, 7vw, 150px) var(--gutter);
+  background:
+    radial-gradient(ellipse 55% 70% at 72% 50%, #8a46205c, transparent 70%),
+    #1d100b;
+  color: var(--film-cream);
+}
+
+#film .film-kicker {
+  margin: 0 0 1.4em;
+  font: 600 clamp(11px, .9vw, 16px)/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--film-orange);
+}
+
+#film h2 {
+  margin: 0;
+  font: 400 clamp(46px, 6vw, 140px)/.98 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.025em;
+}
+
+#film .film-copy p:last-child {
+  margin: 1.2em 0 0;
+  max-width: 26em;
+  font: 400 clamp(16px, 1.25vw, 24px)/1.5 var(--body);
+  opacity: .82;
+}
+
+#film .film-frame { margin: 0; }
+
+#film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: clamp(10px, 1vw, 20px);
+  background: #000;
+  box-shadow: 0 30px 80px -30px #000c, 0 0 0 1px #fff0d81f;
+}
+
+#film a { color: var(--film-orange); }
+#film :focus-visible { outline: 2px solid var(--film-orange); outline-offset: 4px; }
+
+@media (max-width: 720px) {
+  #film { grid-template-columns: 1fr; padding-block: 58px; }
+  #film h2 { font-size: 13vw; }
+}

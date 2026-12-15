@@ -201,6 +201,57 @@ class Consistency(unittest.TestCase):
             self.assertIn('Pack price ₹600', (root / 'kb/kb-017.json').read_text(encoding='utf-8'))
 
 
+@unittest.skipIf(storefront is None, 'Flask not installed')
+class Film(unittest.TestCase):
+    """The brand film section (ADR-059), tested with a small stand-in file, never the real render."""
+    VIDEO = bytes(range(256)) * 8  # 2 KB stand-in
+    URL = '/static/' + (storefront.FILM if storefront else '')
+
+    def root_with_film(self, tmp):
+        root = copy_data(Path(tmp))
+        path = root / 'static' / storefront.FILM
+        path.parent.mkdir(parents=True)
+        path.write_bytes(self.VIDEO)
+        return root
+
+    def test_section_sits_between_pour_and_reviews_and_loads_nothing_until_play(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            html = page(root=self.root_with_film(tmp))[1]
+        main = html.split('</main>')[0]
+        self.assertLess(main.index('id="pour"'), main.index('id="film"'))
+        self.assertLess(main.index('id="film"'), main.index('id="reviews"'))
+        video = re.search(r'<video[^>]*>', main).group(0)
+        self.assertIn('preload="none"', video)
+        self.assertIn('controls', video)
+        self.assertNotIn('autoplay', video)
+        self.assertIn('/static/film/poster.jpg', video)
+        self.assertTrue((ROOT / 'static/film/poster.jpg').is_file())
+        self.assertIn(f'src="{self.URL}"', main)
+        self.assertIn(self.URL, html.split('<article class="noscript">')[1])
+
+    def test_static_route_answers_range_requests(self):
+        # The film is served by Flask's static route; the poster beside it takes the same path.
+        client = storefront.create_app(clock=lambda: LIVE).test_client()
+        poster = (ROOT / 'static/film/poster.jpg').read_bytes()
+        part = client.get('/static/film/poster.jpg', headers={'Range': 'bytes=100-199'})
+        self.assertEqual((part.status_code, part.data), (206, poster[100:200]))
+        part.close()
+
+    def test_git_lfs_pointer_counts_as_no_film(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.root_with_film(tmp)
+            (root / 'static' / storefront.FILM).write_text(
+                'version https://git-lfs.github.com/spec/v1\noid sha256:' + '0' * 64 + '\nsize 137248416\n', encoding='utf-8')
+            html = page(root=root)[1]
+        self.assertNotIn('id="film"', html)
+
+    def test_no_file_means_no_section(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            html = page(root=copy_data(Path(tmp)))[1]
+        self.assertNotIn('id="film"', html)
+        self.assertNotIn(self.URL, html)
+
+
 def copy_data(root):
     for folder in ('products', 'kb', 'config'):
         shutil.copytree(ROOT / folder, root / folder)

@@ -17,6 +17,14 @@ A take-home project for a fictional cold-brew coffee brand, in two parts:
 
 Captured with headless Edge. The chat reply above comes from a fake transport, not a live model ([evidence/chat/](evidence/chat/README.md)). More captures and the browser checks: [evidence/phase3/](evidence/phase3/README.md).
 
+## Brand film
+
+[<img src="brand-film/styleframes/05-bottle-reveal.jpg" width="720" alt="Still from the Daily Brew 30-second commercial: the bottle label, lit against a dark background. Click to watch the film.">](brand-film/renders/Daily-Brew-Commercial-30s.mp4)
+
+**[▶ Watch the 30-second commercial](brand-film/renders/Daily-Brew-Commercial-30s.mp4)** (MP4, 1920 × 1080, 30 fps, with sound, 47 MB). The film is built in code with Remotion and reuses the storefront's own bottle, label artwork, fonts and pages. How it was made and how to re-cut it: [brand-film/README.md](brand-film/README.md).
+
+On the storefront, the 60-second extended cut (`static/film/Daily-Brew-Extended-60s.mp4`) has its own section between the pour scene and the reviews. Nothing downloads until play is pressed. The file is stored with Git LFS, so run `git lfs pull` after cloning if the section is missing ([ADR-059](DECISIONS.md#adr-059--show-the-60-second-brand-film-in-its-own-storefront-section-served-from-static)).
+
 ## Features
 
 **Brew Buddy**
@@ -32,6 +40,7 @@ Captured with headless Edge. The chat reply above comes from a fake transport, n
 - **Offer banner.** Driven by `config/offer.json`. It turns on and off at the exact configured instants.
 - **Page and assistant stay in sync.** The product JSON generates the assistant's price entries, and a check fails if they drift apart.
 - **Optional chat widget.** Off by default. It calls the same, unchanged Brew Buddy that was measured.
+- **Brand film.** A "watch the film" section plays the 60-second film only when pressed, and pauses the page's music.
 
 ## Architecture
 
@@ -89,7 +98,7 @@ Offline checks (no network, no key):
 ```powershell
 .venv\Scripts\python -X utf8 tools/check_starter.py   # frozen inputs, KB seeds and kit files
 .venv\Scripts\python -X utf8 catalog.py --check       # products, KB and offer agree
-.venv\Scripts\python -X utf8 -m unittest              # 225 tests; storefront and chat tests skip without Flask
+.venv\Scripts\python -X utf8 -m unittest              # 229 tests; storefront and chat tests skip without Flask
 .venv\Scripts\python -X utf8 tools/report.py evidence/runs/run-20261214T140240Z   # reproduces the results table
 .venv\Scripts\python -X utf8 tools/trace.py "How long does delivery take?"       # route and evidence, no model call
 ```

@@ -99,6 +99,13 @@ export function mountMusic(){
     if(!enabled || !control || control===toggle || control.disabled)return
     piano.tap(control.dataset.id ? 76 : control.matches('a') ? 69 : 73)
   }
+  // The brand film has its own sound: starting any video or audio stops the piano (ADR-059).
+  function quiet(e){
+    if(!enabled || !(e.target instanceof HTMLMediaElement))return
+    enabled=false
+    display()
+    playback()
+  }
   toggle.onclick=()=>{
     if(!context){
       context=new AC()
@@ -115,11 +122,13 @@ export function mountMusic(){
   observer.observe(slot)
   document.addEventListener('click',touch,true)
   document.addEventListener('visibilitychange',playback)
+  document.addEventListener('play',quiet,true)
   display()
   return ()=>{
     observer.disconnect()
     document.removeEventListener('click',touch,true)
     document.removeEventListener('visibilitychange',playback)
+    document.removeEventListener('play',quiet,true)
     clearInterval(timer)
     clearTimeout(stop)
     context?.close()

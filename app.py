@@ -4,6 +4,8 @@ Run: python -X utf8 app.py   (then open http://127.0.0.1:5000/)
 Fixture clock for offer demos: set DAILY_BREW_NOW to an ISO time with an offset; the page labels it.
 Optional chat widget (ADR-056): off unless CHAT_ENABLED=yes in .env or the environment. The browser posts
 only the question to /api/chat; brew.answer() runs here, so the API key never reaches the page.
+Brand film (ADR-059): when the 60-second film is in static/film/, the page shows it. Flask's static
+route serves it with Range support, so the browser streams and seeks.
 """
 import json
 import logging
@@ -33,6 +35,7 @@ SLOW_DOWN = "You're asking quickly. Please wait a minute, then try again."
 EMPTY = 'Please type a question.'
 TOO_LONG = f'Please keep your question to {CHAT_MAX_CHARS} characters or fewer.'
 JSON_ONLY = 'This address only accepts questions sent from the Daily Brew page.'
+FILM = 'film/Daily-Brew-Extended-60s.mp4'  # inside static/ (ADR-059)
 
 
 def money(amount):
@@ -83,6 +86,17 @@ def offer_view(offer, slug, now):
     return dict(code=offer['code'], percent=offer['discount_percent'], eligible=offer['eligible_slugs'],
                 active=catalog.active(offer, slug, now), ends=ends_label(end),
                 start_ms=ms(start), end_ms=ms(end), now_ms=ms(now))
+
+
+def film_mb(path):
+    """The brand film's size in whole MB (at least 1) for the page's labels, or None when it is absent.
+    The film is stored with Git LFS; a download without LFS gets a small pointer file, which counts as absent."""
+    if not path.is_file():
+        return None
+    with path.open('rb') as f:
+        if f.read(24) == b'version https://git-lfs.':
+            return None
+    return max(1, round(path.stat().st_size / 1e6))
 
 
 def page_product(p):
@@ -203,6 +217,7 @@ def create_app(root=ROOT, offer_path=None, clock=None, chat=None, chat_clock=tim
         fixed, started = datetime.fromisoformat(fixture), datetime.now(timezone.utc)
         clock = lambda: fixed + (datetime.now(timezone.utc) - started)
     now_fn = clock or (lambda: datetime.now(timezone.utc))
+    film = root / 'static' / FILM
 
     @app.get('/')
     def home():
@@ -218,7 +233,7 @@ def create_app(root=ROOT, offer_path=None, clock=None, chat=None, chat_clock=tim
         data = dict(slug=slug, offer=offer, products=[page_product(x) for x in products.values()],
                     titles={x['slug']: f"{x['name']} | Daily Brew" for x in products.values()})
         return render_template('product.html', p=p, price=pricing(p), products=products.values(),
-                               offer=offer, data=data, fixture=fixture, chat=chat)
+                               offer=offer, data=data, fixture=fixture, chat=chat, film=film_mb(film), film_path=FILM)
 
     @app.errorhandler(404)
     def not_found(_):

@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). Phase 5 is done except the owner's own items (Open decisions).
+Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). The owner's 60-second brand film plays in its own storefront section (ADR-059). Phase 5 is done except the owner's own items (Open decisions).
 
 ## Contents
 
@@ -90,6 +90,7 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 | [ADR-056](#adr-056--an-optional-storefront-chat-widget-over-the-unchanged-brewanswer-off-by-default) | An optional storefront chat widget over the unchanged brew.answer, off by default | After the measured run | Accepted (merged to `main` at the owner's request) |
 | [ADR-057](#adr-057--show-brew-buddys-replies-as-safe-markdown-and-redesign-the-chat-panel) | Show Brew Buddy's replies as safe Markdown and redesign the chat panel | After the measured run | Accepted (extends ADR-056; merged to `main` at the owner's request) |
 | [ADR-058](#adr-058--keep-the-published-run-the-chat-safeguards-and-the-offer-dates-unchanged) | Keep the published run, the chat safeguards and the offer dates unchanged | Phase 5 | Accepted |
+| [ADR-059](#adr-059--show-the-60-second-brand-film-in-its-own-storefront-section-served-from-static) | Show the 60-second brand film in its own storefront section, served from static/ | Phase 5 | Accepted |
 
 ## Most important decisions
 
@@ -107,7 +108,8 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 | Held-out set | Write and freeze your held-out questions after the code freeze. | ADR-032 |
 | Phase 3 review | Review the built storefront, including ADR-052's departure from CLAUDE.md's "plain CSS and JS" (Vite, three.js, a committed bundle). | ADR-051, ADR-052 |
 | Phase 2 closeout | Review the closeout corrections; HANDOFF §1 records them as not yet reviewed by you. | ADR-038 to ADR-047 |
-| AI logs | AI_NOTES.md was completed by the owner on 2026-12-15 (three incidents; the independent choice is the kb-013 rule, ADR-038, instead of Part A over Part C). Still open: export and review the Claude Code session logs for ai-logs/, which also back the quoted owner messages in ADR-045 to ADR-053. | ADR-049 |
+| AI logs | AI_NOTES.md was completed by the owner on 2026-12-15 (three incidents; the independent choice is the kb-013 rule, ADR-038, instead of Part A over Part C). The Claude Code session logs (ai-logs/03 to 14) were exported on 2026-12-15 and committed at the owner's request ("push eveyrhting to the main with the ai logs"). They back the quoted owner messages in ADR-045 to ADR-059. Whether the owner has read them through is not recorded. | ADR-049 |
+| Brand film size | The 137 MB film is pushed with Git LFS. Replace it with a smaller web encode (about 10–15 MB) when ffmpeg is available? | ADR-059 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
 | Time spent | Write your actual time spent in the README's "Time spent" section. | — |
 | Submission | Send the GitHub URL, video URL and log location through the employer's channel (docs/SUBMISSION.md). | — |
@@ -119,7 +121,7 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 - **AI and retrieval:** ADR-004, ADR-009, ADR-010, ADR-025, ADR-026, ADR-027, ADR-036, ADR-038, ADR-039, ADR-040, ADR-041, ADR-043.
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055, ADR-058.
-- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056, ADR-057.
+- **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056, ADR-057, ADR-059.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
 
@@ -2429,3 +2431,51 @@ Documented: the owner's message above. Retrospective (AI): rerunning after seein
 ### Possible interviewer follow-up
 **Q: Why not just fix question 8 before submitting?**
 Suggested answer: the 15 questions were already known while building, and I'd now seen the grades. A fix tested on the same questions would show only that it passes those questions. It should be measured on fresh questions as a new version, with this run kept for comparison.
+
+## ADR-059 — Show the 60-second brand film in its own storefront section, served from static/
+
+- **Date:** 2026-12-15
+- **Phase:** Phase 5
+- **Category:** Frontend and UI/UX
+- **Status:** Accepted
+- **Decision maker:** Joint. The owner asked for the film on the site, approved the section, chose the 60-second cut and asked for it to be moved into the site's folder. The AI proposed where the section goes.
+- **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/film.css](frontend/src/film.css), [frontend/src/music.js](frontend/src/music.js), [frontend/src/main.js](frontend/src/main.js), [static/film/](static/film/), [test_storefront.py](test_storefront.py), [README.md](README.md), [brand-film/README.md](brand-film/README.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-059" -- DECISIONS.md`)
+
+### Problem
+The owner made a brand film in `brand-film/` and asked "where can i add it in the websoite". The storefront is mobile-first, and its first screen is the owner's three.js bottle (ADR-052). Where should the film go, which cut, and how should the page serve a large file?
+
+### Options considered
+1. **A section between the pour scene and the reviews, playing only when pressed (chosen).** The visitor has already seen the product, so the film supports the brand without delaying the purchase.
+2. **A video in the hero.** Rejected (AI's recommendation): it competes with the 3D bottle and is too heavy for a phone's first screen.
+3. **A footer link that opens the film.** Rejected as easy to miss.
+4. **Stream the 30-second commercial from `brand-film/renders/` through a custom route, keeping one copy (the AI's first version).** Replaced the same day, before any commit, by the owner's choice below.
+5. **Encode a smaller web copy.** Not possible in this session (no ffmpeg on the machine). Left as a next step.
+
+### Final decision
+Owner messages, 2026-12-15: "where can i add it in the websoite"; after the AI recommended option 1, "yes add the watch the film section"; then "insted add this vid Daily-Brew-Extended-60s.mp4 in the webite and move here in this older also"; then "push eveyrhting to the main with the ai logs".
+- The 60-second cut was moved from `brand-film/renders/` to `static/film/Daily-Brew-Extended-60s.mp4` (137 MB, 1920 × 1080, 60.0 s). Flask's static route serves it and answers Range requests with 206, so the browser streams and seeks. The custom route of option 4 was removed.
+- **Git LFS.** The file is over GitHub's 100 MB per-file limit, so to push everything as the owner asked, the AI stored `static/film/*.mp4` with Git LFS (`.gitattributes`). A copy without LFS objects (such as a source ZIP made without them) has a small pointer file instead, and the page then leaves the section out instead of showing a broken player.
+- `templates/product.html` renders `<section id="film">` between `#pour` and `#reviews`, only when that file exists. The video has `controls`, `playsinline` and `preload="none"`, with no autoplay. Only the 80 KB poster (`static/film/poster.jpg`, the bottle-reveal styleframe at 1280 × 720) loads with the page. The no-JavaScript summary gets a link to the film.
+- `music.js` stops the page's piano when any video or audio starts, so the film's soundtrack does not play over it.
+- `frontend/src/film.css` styles a dark band that matches the benefits section. The bundle was rebuilt.
+
+### Reasoning
+Documented: the owner's messages above. The placement is the AI's reasoning, given in the options. The owner did not state a reason for the 60-second cut (unknown). The render has its index (`moov`) before the media data (`mdat`), so a browser can start playing before the whole file arrives.
+
+### Trade-offs
+- **Needs Git LFS.** A clone needs `git lfs` to get the film, and LFS storage and bandwidth count against the account's LFS quota. GitHub's source ZIP includes LFS files only if the repository setting "Include Git LFS objects in archives" is on.
+- **Heavy on mobile data once played** (about 18 Mbit/s). A web encode of about 10–15 MB would be kinder.
+- **Re-rendering puts it back in `renders/`.** `brand-film/scripts/finish.sh` writes the 60-second cut to `renders/`; move it again after a re-render.
+- **Measured code unchanged.** `brew.py`, `routing.py`, `retrieval.py`, `baseline.py`, `provider.py`, `catalog.py`, `evaluate.py`, `kb/` and `eval/` are untouched.
+
+### Evidence
+- `test_storefront.Film` (4 tests, using a 2 KB stand-in file): the section sits between pour and reviews with `preload="none"` and no autoplay; the static route answers a byte range with 206; with no file, or only an LFS pointer, there is no section. Full suite: 229 tests OK with Flask, 31 skipped without it.
+- Headless Edge at 1440 × 900 against the local server, 2026-12-15: before play the only film request was the poster; after `play()` the video loaded (1920 × 1080, 60.00 s) and advanced. The 30-second version of the section was also checked at 375 × 812.
+
+### How the owner can explain it
+"The film sits after the pour scene, once people have seen the product. Nothing downloads until you press play, and Flask's static route streams it in pieces, so people can skip around."
+
+### Possible interviewer follow-up
+**Q: Why not autoplay it in the hero?**
+Suggested answer: the hero is the interactive 3D bottle, and a large autoplaying video would slow the first screen on a phone. Visitors who want the film press play.

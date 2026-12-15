@@ -13,6 +13,7 @@ const sun=import.meta.env.BASE_URL+'sun.svg', promo=data.offer
 import {labelArt,paintPoster} from './artwork'
 import {mountEditorial} from './editorial'
 import './collection.css'
+import './film.css'
 const $=s=>document.querySelector(s)
 const products=esc(data.products), parts=[]
 let product=products.find(p=>p.id===data.slug)??products[0], count=1, stage

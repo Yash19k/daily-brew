@@ -35,7 +35,20 @@
     </div>
     <section id="benefits"></section>
     <section id="ingredients"></section>
-    <section id="pour"></section>
+    <section id="pour"></section>{% if film %}{# Brand film (ADR-059): nothing downloads until play is pressed. #}
+    <section id="film" aria-labelledby="film-title">
+      <div class="film-copy">
+        <p class="film-kicker">The brand film &nbsp;/&nbsp; 1:00</p>
+        <h2 id="film-title">A world inside every drop.</h2>
+        <p>From a single drop to the six-pack, every scene at full length. Sound on.</p>
+      </div>
+      <figure class="film-frame">
+        <video controls playsinline preload="none" width="1280" height="720" poster="{{ url_for('static', filename='film/poster.jpg') }}" aria-label="Daily Brew brand film, 60 seconds, with sound">
+          <source src="{{ url_for('static', filename=film_path) }}" type="video/mp4">
+          <a href="{{ url_for('static', filename=film_path) }}">Download the Daily Brew brand film (MP4, 60 s, {{ film }} MB)</a>
+        </video>
+      </figure>
+    </section>{% endif %}
     <section id="reviews"></section>
     <section id="faq"></section>
   </main>
@@ -60,7 +73,9 @@
       {% for faq in p.faqs %}<details><summary>{{ faq.question }}</summary><p>{{ faq.answer }}</p></details>{% endfor %}
       <h2>Reviews</h2>
       <p><em>{{ p.reviews_label }}</em></p>
-      {% for review in p.reviews %}<blockquote><p>“{{ review.text }}”</p><footer>{{ review.name }}, {{ review.city }}</footer></blockquote>{% endfor %}
+      {% for review in p.reviews %}<blockquote><p>“{{ review.text }}”</p><footer>{{ review.name }}, {{ review.city }}</footer></blockquote>{% endfor %}{% if film %}
+      <h2>Brand film</h2>
+      <p><a href="{{ url_for('static', filename=film_path) }}">Watch the 60-second film (MP4, {{ film }} MB)</a></p>{% endif %}
       <p>{% for item in products %}<a href="{{ url_for('product', slug=item.slug) }}">{{ item.flavour }}</a> {% endfor %}</p>
     </article>
   </noscript>

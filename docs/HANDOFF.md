@@ -1,6 +1,6 @@
 # Session handoff — Daily Brew, updated 2026-12-15
 
-First written at the end of the Phase 2 closeout session, and updated at each checkpoint since, so that a fresh Claude Code session can continue without the earlier conversation. Last updated after the final documentation pass on 2026-12-15 (ADR-058). Facts here were checked against the repository on that date. When this file and the code disagree, trust the code and the tests, then fix this file.
+First written at the end of the Phase 2 closeout session, and updated at each checkpoint since, so that a fresh Claude Code session can continue without the earlier conversation. Last updated after the brand film section on 2026-12-15 (ADR-059). Facts here were checked against the repository on that date. When this file and the code disagree, trust the code and the tests, then fix this file.
 
 ## 0. Read this first, in this order
 
@@ -21,6 +21,7 @@ First written at the end of the Phase 2 closeout session, and updated at each ch
 | 4. Freeze and measure | **Done (2026-12-14).** Gemini Flash-Lite on the free tier (ADR-053, ADR-054). Starter and paired runs complete; run-20261214T140240Z graded by the owner and published in `evidence/`. | Graded by the owner. The owner kept the run unchanged, with Q8 as a documented regression (ADR-058). |
 | 5. Evidence and video | **Done except the owner's items (2026-12-15).** Published evidence, README table and method, traces, audit, video outline, AI_NOTES.md (written by the owner) and the final documentation pass (ADR-058). | Open: session logs, video, time spent, reviews, held-out set ([PHASE5.md](PHASE5.md)). |
 | Optional chat widget | **Built offline (2026-12-14, ADR-056, ADR-057) and merged to `main` at the owner's request (2026-12-15).** Off unless `CHAT_ENABLED=yes`; `POST /api/chat` calls the unchanged `brew.answer`. Replies show safe Markdown, and the panel was redesigned at the owner's request. The AI sent no live request. | Settled: the owner kept the widget and its free-tier safeguards, and the renderer was checked against the owner's "safe DOM construction and text nodes" wording (ADR-058). |
+| Brand film section | **Built offline (2026-12-15, ADR-059)** at the owner's request ("yes add the watch the film section"). `<section id="film">` between pour and reviews, play-on-press, playing the 60-second cut the owner moved to `static/film/` (137 MB, stored with Git LFS). `brand-film/` and the session logs were pushed at the owner's request. | Owner approved the section, chose the 60-second cut and asked for everything to be pushed. |
 
 On 2026-12-14 the AI sent one free-tier smoke request at the owner's explicit request ("run the smoke test", after the owner set FREE_TIER_NO_BILLING=yes; ADR-055). It completed: model gemini-3.5-flash-lite, 1,089 input and 46 output tokens, 0 thinking tokens. The raw file stays in the ignored results/ folder. Live runs on 2026-12-14, sent by the AI at the owner's request, with unchanged settings:
 - **Starter baseline.** Three attempts failed on 30 s read timeouts; their traces are in the ignored `results/starter-failed-attempt{1,2,3}-calls.txt`. The fourth completed all 15 requests and is archived in `results/starter-20261214T140916Z/`.
@@ -150,6 +151,8 @@ Chat widget limitations (ADR-056, ADR-057):
 
 Checks and screenshots are in `evidence/chat/README.md`.
 
+Brand film limitations (ADR-059): the page streams the 137 MB master render, because no ffmpeg was available to make a smaller web copy, and that file is over GitHub's 100 MB per-file limit, so it is stored with Git LFS (a copy without LFS objects hides the section); the section needs `static/film/Daily-Brew-Extended-60s.mp4`, and `brand-film/scripts/finish.sh` re-renders it into `renders/`; checked only in headless Edge, not on a physical phone, Firefox or Safari.
+
 ## 6. Installed skills and how to use them
 
 | Skill | Where | Use |
@@ -186,7 +189,7 @@ From `Daily-Brew/` with Python 3.11+. No dependencies are needed.
 ```powershell
 python -X utf8 tools/check_starter.py   # PASS: protected baseline functions and prompt, 5 seeds, 17 KB files, ...
 python -X utf8 catalog.py --check       # OK: 2 products, 17 KB files, valid offer configuration. ...
-python -X utf8 -m unittest              # 225 tests, OK with Flask (.venv); 27 storefront and chat tests skip without it
+python -X utf8 -m unittest              # 229 tests, OK with Flask (.venv); 31 storefront and chat tests skip without it
 python -X utf8 tools/trace.py           # frozen 15: only Q10 differs from evidence/phase2-trace-after.txt (kb-013 excluded)
 python -X utf8 evaluate.py              # preflight only: hashes, KB, provider, billable worst case; sends and writes nothing
 ```
