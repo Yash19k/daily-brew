@@ -1,11 +1,17 @@
 # Daily Brew
 
+[![CI](https://github.com/Yash19k/daily-brew/actions/workflows/ci.yml/badge.svg)](https://github.com/Yash19k/daily-brew/actions/workflows/ci.yml)
+
 A take-home project for a fictional cold-brew coffee brand, in two parts:
 
 - **Brew Buddy (Part B, mandatory).** A customer-support assistant that answers from a 17-entry knowledge base. The employer's baseline sends the whole knowledge base to the model on every question. Brew Buddy answers some questions locally and sends only the relevant entries for the rest. Both were measured on the same 15 frozen questions with the same model.
 - **Storefront (Part A, chosen).** A mobile-first product page for two cold brews, built from JSON files, with a config-driven offer banner and an optional chat widget.
 
 **Result.** On the 15 questions, Brew Buddy cut the estimated cost per 1,000 questions from ₹38.98 to ₹11.61 (about 70%) and average latency from 2.83 s to 1.38 s. It lost one good answer: 14/15 against the baseline's 15/15. Question 8 is kept as a documented regression ([Results](#results)). Actual API spend is expected to be ₹0: the runs used Gemini's free tier with no billing account, and the project's budget is strictly ₹0 ([ADR-045](DECISIONS.md#adr-045--the-api-budget-is-0-no-paid-calls)).
+
+**Walkthrough video (5 min):** _link to be added by the owner._
+
+**Contents:** [Screenshots](#screenshots) · [Brand film](#brand-film) · [Features](#features) · [Architecture](#architecture) · [Setup](#setup-under-five-minutes) · [Results](#results) · [Offer dates](#offer-dates-and-how-to-verify-them) · [Known limitations](#known-limitations) · [AI usage](#ai-usage-and-evidence) · [Rollout and Dubai](#rollout-and-dubai) · [Next week](#with-another-week) · [Time spent](#time-spent)
 
 ## Screenshots
 
@@ -102,6 +108,8 @@ Offline checks (no network, no key):
 .venv\Scripts\python -X utf8 tools/report.py evidence/runs/run-20261214T140240Z   # reproduces the results table
 .venv\Scripts\python -X utf8 tools/trace.py "How long does delivery take?"       # route and evidence, no model call
 ```
+
+[CI](.github/workflows/ci.yml) runs the first four checks on Python 3.11 and 3.14 for every push and pull request, with no secrets and no model calls. It also fails if any test is skipped.
 
 ## Chat widget (optional)
 

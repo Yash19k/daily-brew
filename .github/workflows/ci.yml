@@ -1,0 +1,91 @@
+# Offline checks for every push and pull request (ADR-061).
+# No secrets, no API keys and no model calls: the tests block the network, and the
+# published run is re-checked from the files in evidence/.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Offline checks (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      # Skip the media: the brand-film/ folder (about 280 MB) is not needed by the site or the
+      # tests, and without LFS the 60 s film stays a small pointer, so the page leaves it out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/brand-film/
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: constraints.txt
+
+      - name: Install the pinned dependencies
+        run: python -m pip install -r requirements.txt -c constraints.txt
+
+      - name: Starter integrity check
+        run: python -X utf8 tools/check_starter.py
+
+      - name: Catalog consistency
+        run: python -X utf8 catalog.py --check
+
+      - name: Offline tests (none may be skipped)
+        run: |
+          python -X utf8 -m unittest 2>&1 | tee unittest.log
+          tail -n 1 unittest.log | grep -qx 'OK' || { echo "::error::tests failed or were skipped"; exit 1; }
+
+      - name: Published benchmark reproduces
+        shell: python
+        run: |
+          import hashlib, json, re, subprocess, sys
+          from decimal import ROUND_HALF_UP, Decimal
+          from pathlib import Path
+          sys.path.insert(0, '.')  # the step runs from a temporary file; import from the repository root
+          import evaluate
+
+          run = Path('evidence/runs/run-20261214T140240Z')
+          manifest = json.loads((run / 'manifest.json').read_text(encoding='utf-8'))
+
+          # The measured code and prompt are the ones that ran. The run was made on Windows, where
+          # two files had CRLF line endings, so either line-ending form of the same text matches.
+          for name, digest in manifest['code_hashes'].items():
+              text = Path(name).read_bytes().replace(b'\r\n', b'\n')
+              forms = {hashlib.sha256(text).hexdigest(), hashlib.sha256(text.replace(b'\n', b'\r\n')).hexdigest()}
+              assert digest in forms, f'{name} differs from the code of the published run'
+          assert manifest['prompt_sha256'] == evaluate.prompt_digest(), 'the baseline prompt differs'
+
+          # The README table is what tools/report.py computes from the published evidence.
+          report = subprocess.run([sys.executable, '-X', 'utf8', 'tools/report.py', str(run)],
+                                  capture_output=True, text=True, check=True).stdout
+          readme = Path('README.md').read_text(encoding='utf-8')
+          cents = lambda v: Decimal(v).quantize(Decimal('0.01'), ROUND_HALF_UP)
+          for arm, label in (('baseline', 'Baseline'), ('optimized', 'Optimized')):
+              cells = [c.strip() for c in re.search(rf'^\| {arm} \|(.+)\|$', report, re.M).group(1).split('|')]
+              tokens_in, tokens_out, cost, seconds, good = cells
+              row = f'| {label} | {cents(tokens_in):,} | {cents(tokens_out)} | {cents(cost)} | {cents(seconds)} | {good} |'
+              assert row in readme, f'README differs from tools/report.py: expected {row}'
+              print('reproduced:', row)

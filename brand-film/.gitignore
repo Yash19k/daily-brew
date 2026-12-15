@@ -1,5 +1,8 @@
 node_modules/
 renders/chunks/
 renders/reel/
-audio/out/*_raw.wav
+audio/out/
+# Render intermediates; the finished files are copied into renders/ (scripts/finish.sh).
+renders/poster/
+public/reel/
 __pycache__/

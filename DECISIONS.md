@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). The owner's 60-second brand film plays in its own storefront section (ADR-059), and the tests live in `tests/` (ADR-060). Phase 5 is done except the owner's own items (Open decisions).
+Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). The owner's 60-second brand film plays in its own storefront section (ADR-059), the tests live in `tests/` (ADR-060), and GitHub Actions runs the offline checks (ADR-061). Phase 5 is done except the owner's own items (Open decisions).
 
 ## Contents
 
@@ -92,6 +92,7 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 | [ADR-058](#adr-058--keep-the-published-run-the-chat-safeguards-and-the-offer-dates-unchanged) | Keep the published run, the chat safeguards and the offer dates unchanged | Phase 5 | Accepted |
 | [ADR-059](#adr-059--show-the-60-second-brand-film-in-its-own-storefront-section-served-from-static) | Show the 60-second brand film in its own storefront section, served from static/ | Phase 5 | Accepted |
 | [ADR-060](#adr-060--move-the-tests-into-tests-and-start-heremd-into-docs) | Move the tests into tests/ and START-HERE.md into docs/ | Phase 5 | Accepted |
+| [ADR-061](#adr-061--run-the-offline-checks-in-github-actions) | Run the offline checks in GitHub Actions | Phase 5 | Accepted |
 
 ## Most important decisions
 
@@ -122,7 +123,7 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 - **Safety and privacy:** ADR-011, ADR-012, ADR-028, ADR-030, ADR-034, ADR-035, ADR-042, ADR-046, ADR-047.
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055, ADR-058.
 - **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056, ADR-057, ADR-059.
-- **Testing and reliability:** ADR-018, ADR-020, ADR-031.
+- **Testing and reliability:** ADR-018, ADR-020, ADR-031, ADR-061.
 - **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049, ADR-060.
 
 ## How this file is maintained
@@ -2522,3 +2523,44 @@ Documented: the owner's rules above. The choice of what could move is the AI's, 
 ### Possible interviewer follow-up
 **Q: Why not move the Python modules into a package too?**
 Suggested answer: the evaluator fingerprints those files by path, so moving them would make the published run look like a different code version. Keeping them in place keeps the benchmark reproducible.
+
+## ADR-061 — Run the offline checks in GitHub Actions
+
+- **Date:** 2026-12-15
+- **Phase:** Phase 5
+- **Category:** Testing and reliability
+- **Status:** Accepted
+- **Decision maker:** Owner (the request and its rules); AI (the workflow and the checks)
+- **Related files:** [.github/workflows/ci.yml](.github/workflows/ci.yml), [README.md](README.md), [brand-film/.gitignore](brand-film/.gitignore), [docs/HANDOFF.md](docs/HANDOFF.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-061" -- DECISIONS.md`)
+
+### Problem
+The owner asked for a final professionalism pass: a lightweight CI workflow on pushes and pull requests, on Python 3.11 and 3.14, with the pinned dependencies, the starter and catalog checks, all offline tests and a check that the published benchmark reproduces; no credentials, no model calls, read-only permissions, and no unnecessary media downloads.
+
+### Options considered
+1. **One workflow, one job, a two-version matrix (chosen).** Every check the README lists, in the order a reviewer would run them.
+2. **Also check out the media.** Rejected: neither the site nor the tests read `brand-film/` (about 280 MB) or the 137 MB LFS film.
+3. **Compare the published code hashes byte for byte.** Rejected after a finding: the run was made on Windows, where `provider.py` and `evaluate.py` had CRLF line endings, so the manifest holds the CRLF hashes of those two files, while git stores them with LF. Byte-for-byte comparison would fail on Linux although the code is the same text.
+
+### Final decision
+- `.github/workflows/ci.yml` runs on every push and pull request, `permissions: contents: read`, Python 3.11 and 3.14, no secrets. Actions are pinned to commit SHAs (checkout v7.0.1, setup-python v7.1.0), and the checkout does not keep the token.
+- The checkout is a partial, sparse clone without LFS and without `brand-film/`. The film stays a pointer, so the page leaves its section out, as ADR-059 designed.
+- Steps: install `requirements.txt` with `constraints.txt`; `tools/check_starter.py`; `catalog.py --check`; `python -m unittest`, which must end in a plain `OK` (any skip fails the job); then the benchmark check. That check compares each measured file with the run's hash in either line-ending form, compares the prompt hash, and checks that the README results table equals what `tools/report.py` computes from `evidence/runs/run-20261214T140240Z`.
+- The README gets the CI badge, a contents line and a marked place for the walkthrough video URL. `brand-film/.gitignore` now also ignores the render intermediates `audio/out/`, `renders/poster/` and `public/reel/`.
+
+### Reasoning
+Documented: the owner's request. The line-ending tolerance is the AI's reasoning (option 3): it checks that the code text is unchanged without rewriting the published manifest.
+
+### Trade-offs
+- **Line endings are not checked.** A change that only converts line endings passes; any change to the text fails.
+- **Media are not checked in CI.** The film and the brand-film renders are verified only locally.
+
+### Evidence
+- The steps were run locally from a fresh sparse clone of the commit on Python 3.11.9 and 3.14.5, then on GitHub after the push (see the Actions tab).
+
+### How the owner can explain it
+"Every push re-runs the same offline checks a reviewer would, on the oldest and newest Python I support, and proves the README table still comes from the published evidence."
+
+### Possible interviewer follow-up
+**Q: Why does the benchmark check accept CRLF?**
+Suggested answer: the run was recorded on Windows, where two files had CRLF endings, so their recorded hashes are of the CRLF bytes. The check accepts either ending of the same text, which still catches any real code change.
