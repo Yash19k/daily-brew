@@ -1,0 +1,89 @@
+{
+  "slug": "hazelnut",
+  "name": "Daily Brew Hazelnut Cold Brew, 200 ml × 6 pack",
+  "flavour": "Hazelnut",
+  "description": "Slow-steeped coffee with toasted hazelnut, soft cocoa notes and a lingering nutty finish.",
+  "pack_count": 6,
+  "unit_ml": 200,
+  "price_inr": 594,
+  "mrp_inr": 660,
+  "tasting_notes": [
+    "Toasted hazelnut",
+    "Cocoa",
+    "Brown sugar"
+  ],
+  "benefits": [
+    {
+      "title": "Slow steep",
+      "text": "A long soak in cool water brings out the softer cocoa notes in the coffee."
+    },
+    {
+      "title": "Toasted finish",
+      "text": "A touch of hazelnut extract adds a warm, nutty aroma without any added sugar."
+    },
+    {
+      "title": "Ready to pour",
+      "text": "The coffee and hazelnut are already in balance. Just chill a bottle and add ice."
+    }
+  ],
+  "ingredients": [
+    "Water",
+    "Coffee",
+    "Hazelnut extract"
+  ],
+  "ingredient_notes": [
+    "Cool water draws out the flavour slowly.",
+    "A smooth base with a hint of cocoa.",
+    "A little extract gives the brew its toasted finish."
+  ],
+  "serving_steps": [
+    {
+      "title": "Chill the glass",
+      "text": "Drop a few big cubes of ice into a short glass."
+    },
+    {
+      "title": "Pour slowly",
+      "text": "Open a chilled bottle of Hazelnut and pour over the ice."
+    },
+    {
+      "title": "Make it yours",
+      "text": "Enjoy it straight or add a little oat milk for a creamier finish."
+    }
+  ],
+  "faqs": [
+    {
+      "question": "What gives it the nutty taste?",
+      "answer": "We add hazelnut extract to the coffee."
+    },
+    {
+      "question": "How much is in the pack?",
+      "answer": "Six 200 ml bottles, 1.2 litres in total."
+    },
+    {
+      "question": "How much caffeine is in each bottle?",
+      "answer": "About 150 mg in a 200 ml bottle."
+    },
+    {
+      "question": "How should I store an open bottle?",
+      "answer": "Keep refrigerated at 2–6°C and finish within 7 days of opening."
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Neel K.",
+      "city": "Mumbai",
+      "text": "The hazelnut hits you as soon as you open the bottle. Then it’s all smooth, dark coffee."
+    },
+    {
+      "name": "Anika V.",
+      "city": "Chennai",
+      "text": "I pour mine over ice with a little oat milk. It tastes like the last bite of a hazelnut praline."
+    },
+    {
+      "name": "Dev M.",
+      "city": "Hyderabad",
+      "text": "A bottle of this and a butter croissant have become my favourite part of Saturday mornings."
+    }
+  ],
+  "reviews_label": "Sample reviews for this fictional store"
+}

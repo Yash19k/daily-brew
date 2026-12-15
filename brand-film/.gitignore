@@ -1,0 +1,5 @@
+node_modules/
+renders/chunks/
+renders/reel/
+audio/out/*_raw.wav
+__pycache__/
