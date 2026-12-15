@@ -1,6 +1,6 @@
 # Session handoff — Daily Brew, updated 2026-12-15
 
-First written at the end of the Phase 2 closeout session, and updated at each checkpoint since, so that a fresh Claude Code session can continue without the earlier conversation. Last updated after the brand film section on 2026-12-15 (ADR-059). Facts here were checked against the repository on that date. When this file and the code disagree, trust the code and the tests, then fix this file.
+First written at the end of the Phase 2 closeout session, and updated at each checkpoint since, so that a fresh Claude Code session can continue without the earlier conversation. Last updated after the repository cleanup on 2026-12-15 (ADR-060). Facts here were checked against the repository on that date. When this file and the code disagree, trust the code and the tests, then fix this file.
 
 ## 0. Read this first, in this order
 
@@ -101,6 +101,7 @@ From ARCHITECTURE §01. "Offline" means verified by tests without any model call
   Local routes: `health`, `tracking`, `health_tracking`, `clarify`, `unsupported`.
 - **Evaluator**: `evaluate.py` runs the arms serially, alternates their order, and warms up first. It writes three ledgers (ADR-044): `attempts.jsonl` holds every request; `pairs.jsonl` holds pair outcomes; `records.jsonl` holds only accepted pairs, which feed `tools/report.py`. Resume refuses changed code or inputs. `tools/publish_run.py` copies only reviewed, graded runs into `evidence/`.
 - **Storefront (built, Phase 3)**: Flask/Jinja, one template, the owner's 3D prototype built by Vite into `static/dist/` (ADR-052), data from `catalog.products()`, offer from `config/offer.json` (ADR-003, ADR-007, ADR-008).
+- **Tests**: `tests/` (ADR-060). Run `python -X utf8 -m unittest` from the root; one file with `-m unittest tests.test_x`.
 - **Tracing**: `python -X utf8 tools/trace.py "question"` shows the route, evidence, ranking and the exact `sent=` text. No model is called.
 
 ## 5. Known limitations and unresolved issues
@@ -129,7 +130,6 @@ Measurement:
 
 Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - a review of the AI-drafted KB entries kb-006–kb-015;
-- session-log export to `ai-logs/`;
 - the held-out set;
 - the 4:45 video;
 - the README's "Time spent" section;

@@ -9,8 +9,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-import test_provider as tp  # installs the network guard on import
-import test_gemini as tg  # FakePost and reply(), the existing fake Gemini transport
+from tests import test_provider as tp  # installs the network guard on import
+from tests import test_gemini as tg  # FakePost and reply(), the existing fake Gemini transport
 import brew, provider
 
 try:
@@ -18,7 +18,7 @@ try:
 except ImportError:  # Flask is optional for the Part B suite
     storefront = None
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 LIVE = datetime.fromisoformat('2026-12-14T12:00:00+05:30')
 ORIGIN = 'http://localhost'  # the Flask test client's own origin
 FREE = dict(PROVIDER='gemini', GEMINI_API_KEY=tg.GEMINI_KEY, GEMINI_MODEL=tg.GEMINI_MODEL, FREE_TIER_NO_BILLING='yes')

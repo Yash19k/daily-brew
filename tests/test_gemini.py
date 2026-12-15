@@ -1,6 +1,6 @@
 """Offline tests for the Gemini adapter (ADR-053) and the free-tier budget rule (ADR-054).
 
-Run python -X utf8 -m unittest test_gemini -v. Every key, model, response and price here is SYNTHETIC.
+Run python -X utf8 -m unittest tests.test_gemini -v. Every key, model, response and price here is SYNTHETIC.
 Importing test_provider installs the network guard, so no test can open a connection.
 """
 import contextlib, io, json, os, urllib.error, urllib.request
@@ -8,8 +8,8 @@ from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
-import test_provider as tp  # installs the network guard on import
-import test_evaluate as te
+from tests import test_provider as tp  # installs the network guard on import
+from tests import test_evaluate as te
 import baseline, evaluate, provider
 from tools import publish_run, smoke
 

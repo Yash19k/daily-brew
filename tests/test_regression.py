@@ -1,4 +1,4 @@
-"""Black-box regression tests for brew.plan and brew.answer. Run: python -X utf8 -m unittest test_regression -v
+"""Black-box regression tests for brew.plan and brew.answer. Run: python -X utf8 -m unittest tests.test_regression -v
 
 Offline: importing test_provider installs its network guard, model routes use its fake SDK, and
 provider.ENV_PATH points at a missing file so the real .env is never read. KB entries are always named
@@ -13,11 +13,11 @@ import contextlib, io, json, math, random, re, shutil, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
-import test_provider  # noqa: F401  first: installs the network guard before the code under test loads
-from test_provider import OfflineTest, fake_response, fake_usage
+from tests import test_provider  # noqa: F401  first: installs the network guard before the code under test loads
+from tests.test_provider import OfflineTest, fake_response, fake_usage
 import baseline, brew, catalog, provider, retrieval, routing
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 FROZEN = [q.strip() for q in (ROOT / 'eval' / 'questions.txt').read_text(encoding='utf-8').splitlines() if q.strip()]
 LOCAL = set(brew.LOCAL_ROUTES)
 COPIES = {}  # label -> a temporary KB copy with permuted IDs, built in setUpModule

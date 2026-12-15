@@ -26,7 +26,7 @@ def audit(root=ROOT):
     offer_window(read(root/'config/offer.json'))
     for name in ('plan','eval','ui','audit'):
         require((root/f'.claude/skills/brew-{name}/SKILL.md').is_file(),name)
-    for file in ('CLAUDE.md','START-HERE.md','docs/ARCHITECTURE.md','docs/MEASUREMENT.md',
+    for file in ('CLAUDE.md','docs/START-HERE.md','docs/ARCHITECTURE.md','docs/MEASUREMENT.md',
                  'prompts/00-START.md','.env.example','AI_NOTES.md'):
         require((root/file).read_text(encoding='utf-8').strip(),file)
     with (root/'eval/grades.csv').open(encoding='utf-8',newline='') as f:

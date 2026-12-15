@@ -7,11 +7,11 @@ import contextlib, io, json, os, re, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
-import test_provider  # installs the network guard and supplies the fakes
-from test_provider import FakeOpenAIModule, OfflineTest, fake_response, fake_usage
+from tests import test_provider  # installs the network guard and supplies the fakes
+from tests.test_provider import FakeOpenAIModule, OfflineTest, fake_response, fake_usage
 import baseline, brew, provider, retrieval, routing
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def setUpModule():

@@ -2,7 +2,7 @@
 import shutil, subprocess, unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 IGNORED = ['.env', '.env.local', 'private-logs/session.md', 'raw-runs/run.json', 'results/run-x/records.jsonl',
            'results/run-x/attempts.jsonl', 'results/smoke-live-x.txt', 'results/starter-x/results_baseline.json',
            'results_baseline.json', 'results_baseline_calls.txt', '.claude/settings.local.json',

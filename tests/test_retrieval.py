@@ -1,4 +1,4 @@
-"""Offline tests for retrieval.py. Run: python -X utf8 -m unittest test_retrieval -v
+"""Offline tests for retrieval.py. Run: python -X utf8 -m unittest tests.test_retrieval -v
 
 Every question below is a development case (not held out). The retrieval engineer wrote them for
 this module, after reading the documented Q5/Q10/Q11 failures; they are deliberately different

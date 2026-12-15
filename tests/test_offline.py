@@ -15,7 +15,7 @@ class Inputs(unittest.TestCase):
         # Only fixtures are copied. Neither private configuration nor logs are read.
         for d in ['kb','products','config','eval','docs','prompts','tools','.claude/skills']:
             shutil.copytree(ROOT/d,self.root/d,ignore=shutil.ignore_patterns('__pycache__'))
-        for p in ['baseline.py','CLAUDE.md','START-HERE.md','.env.example','AI_NOTES.md']:
+        for p in ['baseline.py','CLAUDE.md','.env.example','AI_NOTES.md']:
             shutil.copyfile(ROOT/p,self.root/p)
 
     def edit(self,f,a,b):

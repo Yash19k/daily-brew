@@ -16,7 +16,7 @@ AI reviewers challenged the implementation, and their findings guided correction
 
 **What changed.** The ranker now gives extra weight to evidence that answers the kind of question asked. Here the customer wanted a duration, so the delivery policy scores 12.88 against 8.09. Regression tests renumber and shuffle the files to check that the winning content stays the same.
 
-**Evidence.** [test_retrieval.py](test_retrieval.py): `test_duration_signal_separates_timeline_from_address` and `test_same_winning_text_and_evidence_after_permutation_and_shuffle`. Before: [evidence/phase1-probe-before-phase2.txt](evidence/phase1-probe-before-phase2.txt). After: [evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt).
+**Evidence.** [test_retrieval.py](tests/test_retrieval.py): `test_duration_signal_separates_timeline_from_address` and `test_same_winning_text_and_evidence_after_permutation_and_shuffle`. Before: [evidence/phase1-probe-before-phase2.txt](evidence/phase1-probe-before-phase2.txt). After: [evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt).
 
 ### 2. One successful request looked like a completed comparison
 
@@ -26,7 +26,7 @@ AI reviewers challenged the implementation, and their findings guided correction
 
 **What changed.** Each request is recorded at once in `attempts.jsonl`, each comparison's outcome in `pairs.jsonl`, and only complete, accepted pairs in `records.jsonl`. Usage from failed attempts is kept without being counted as a graded answer.
 
-**Evidence.** [ADR-044](DECISIONS.md), commit `fe5ee87` and [test_evaluate.py](test_evaluate.py). The [live run summary](evidence/runs/run-20261214T140240Z/summary.md) shows five pairs that were started but not accepted, alongside the 15 accepted pairs.
+**Evidence.** [ADR-044](DECISIONS.md), commit `fe5ee87` and [test_evaluate.py](tests/test_evaluate.py). The [live run summary](evidence/runs/run-20261214T140240Z/summary.md) shows five pairs that were started but not accepted, alongside the 15 accepted pairs.
 
 ### 3. A football question matched coffee and order policies
 
@@ -36,7 +36,7 @@ AI reviewers challenged the implementation, and their findings guided correction
 
 **What changed.** An entry now counts as evidence only if it matches the subject of the question; incidental words are not enough. The regression test covers this failure. Other off-topic questions can still slip through, and the stricter filter can miss unfamiliar ways of asking a valid question.
 
-**Evidence.** Commit `80ec2f2` and the football case in [test_retrieval.py](test_retrieval.py).
+**Evidence.** Commit `80ec2f2` and the football case in [test_retrieval.py](tests/test_retrieval.py).
 
 ## One decision I made against an AI recommendation
 
@@ -48,7 +48,7 @@ The tricky part was deciding when to keep them. "Can you deliver to my office in
 
 **What I learned.** Two entries can share a topic but answer different questions. I now check what each entry adds before including it in the prompt.
 
-**Evidence.** ADR-036 and ADR-038 in [DECISIONS.md](DECISIONS.md), commit `4b9712c`, and the delivery tests in [test_retrieval.py](test_retrieval.py) and [test_regression.py](test_regression.py).
+**Evidence.** ADR-036 and ADR-038 in [DECISIONS.md](DECISIONS.md), commit `4b9712c`, and the delivery tests in [test_retrieval.py](tests/test_retrieval.py) and [test_regression.py](tests/test_regression.py).
 
 ## How I checked the final result
 

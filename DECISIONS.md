@@ -9,7 +9,7 @@ Daily Brew is a take-home assignment with a fictional cold-brew coffee brand. Th
 - **Part B, Brew Buddy (mandatory).** A customer-support assistant that answers from a small knowledge base (KB). The employer supplied a naive baseline that sends the whole KB to a language model on every question. Our job is a cheaper version that keeps answer quality, measured honestly on 15 frozen questions.
 - **Part A, storefront (chosen by the owner).** A mobile-first product page for two products built from JSON files.
 
-Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). The owner's 60-second brand film plays in its own storefront section (ADR-059). Phase 5 is done except the owner's own items (Open decisions).
+Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is built from the owner's 3D prototype (ADR-051, ADR-052) and awaits the owner's review. The owner chose Gemini Flash-Lite on the free tier (ADR-053, ADR-054); the API budget is strictly ₹0 (ADR-045). The paired run run-20261214T140240Z is complete and graded by the owner: baseline 15/15, optimized 14/15 (question 8 regressed), ₹38.98 against ₹11.61 per 1,000 questions at list price (README, Results). After that run an optional chat widget was added, off by default (ADR-056, ADR-057), and merged to `main` at the owner's request on 2026-12-15. On 2026-12-15 the owner kept the published run, the chat safeguards and the offer dates unchanged (ADR-058). The owner's 60-second brand film plays in its own storefront section (ADR-059), and the tests live in `tests/` (ADR-060). Phase 5 is done except the owner's own items (Open decisions).
 
 ## Contents
 
@@ -91,6 +91,7 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 | [ADR-057](#adr-057--show-brew-buddys-replies-as-safe-markdown-and-redesign-the-chat-panel) | Show Brew Buddy's replies as safe Markdown and redesign the chat panel | After the measured run | Accepted (extends ADR-056; merged to `main` at the owner's request) |
 | [ADR-058](#adr-058--keep-the-published-run-the-chat-safeguards-and-the-offer-dates-unchanged) | Keep the published run, the chat safeguards and the offer dates unchanged | Phase 5 | Accepted |
 | [ADR-059](#adr-059--show-the-60-second-brand-film-in-its-own-storefront-section-served-from-static) | Show the 60-second brand film in its own storefront section, served from static/ | Phase 5 | Accepted |
+| [ADR-060](#adr-060--move-the-tests-into-tests-and-start-heremd-into-docs) | Move the tests into tests/ and START-HERE.md into docs/ | Phase 5 | Accepted |
 
 ## Most important decisions
 
@@ -123,7 +124,7 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 - **Evaluation and cost optimization:** ADR-013, ADR-014, ADR-015, ADR-016, ADR-019, ADR-029, ADR-032, ADR-033, ADR-044, ADR-045, ADR-048, ADR-053, ADR-054, ADR-055, ADR-058.
 - **Frontend and UI/UX:** ADR-008, ADR-050, ADR-051, ADR-052, ADR-056, ADR-057, ADR-059.
 - **Testing and reliability:** ADR-018, ADR-020, ADR-031.
-- **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049.
+- **Git and development workflow:** ADR-021, ADR-022, ADR-023, ADR-024, ADR-037, ADR-049, ADR-060.
 
 ## How this file is maintained
 
@@ -756,7 +757,7 @@ Suggested answer: access and prices for it weren't verified, and switching mid-p
 - **Category:** Testing and reliability
 - **Status:** Accepted
 - **Decision maker:** Joint
-- **Related files:** [provider.py](provider.py), [test_provider.py](test_provider.py)
+- **Related files:** [provider.py](provider.py), [test_provider.py](tests/test_provider.py)
 - **Related commit hashes:** c9be4a5, 41d8299, 54a3866
 
 ### Problem
@@ -827,7 +828,7 @@ Suggested answer: if an old key is set in the environment, it overrides `.env` a
 - **Category:** Testing and reliability
 - **Status:** Accepted
 - **Decision maker:** AI
-- **Related files:** [test_provider.py](test_provider.py), [test_routing.py](test_routing.py), [test_retrieval.py](test_retrieval.py), [test_evaluate.py](test_evaluate.py)
+- **Related files:** [test_provider.py](tests/test_provider.py), [test_routing.py](tests/test_routing.py), [test_retrieval.py](tests/test_retrieval.py), [test_evaluate.py](tests/test_evaluate.py)
 - **Related commit hashes:** 54a3866, 1d1a9d3, a9059fd, 4ce290f
 
 ### Problem
@@ -972,7 +973,7 @@ Suggested answer: each finding was reproduced first, for example by a failing te
 - **Category:** Git and development workflow
 - **Status:** Accepted
 - **Decision maker:** Owner
-- **Related files:** [.gitignore](.gitignore), [docs/SKILLS.md](docs/SKILLS.md), [test_repo.py](test_repo.py)
+- **Related files:** [.gitignore](.gitignore), [docs/SKILLS.md](docs/SKILLS.md), [test_repo.py](tests/test_repo.py)
 - **Related commit hashes:** e3df3e6
 
 ### Problem
@@ -1008,7 +1009,7 @@ Suggested answer: the Karpathy guidelines shaped the working style, with small c
 - **Category:** AI and retrieval
 - **Status:** Accepted (supersedes ADR-010)
 - **Decision maker:** Joint
-- **Related files:** [retrieval.py](retrieval.py), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §05, [test_retrieval.py](test_retrieval.py), [test_regression.py](test_regression.py)
+- **Related files:** [retrieval.py](retrieval.py), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §05, [test_retrieval.py](tests/test_retrieval.py), [test_regression.py](tests/test_regression.py)
 - **Related commit hashes:** e3df3e6, 05165a6, a9059fd
 
 ### Problem
@@ -1117,7 +1118,7 @@ Suggested answer: each clause can reserve one entry, up to the cap of three. A f
 - **Category:** Safety and privacy
 - **Status:** Accepted
 - **Decision maker:** Joint
-- **Related files:** [routing.py](routing.py), [test_routing.py](test_routing.py), [test_regression.py](test_regression.py)
+- **Related files:** [routing.py](routing.py), [test_routing.py](tests/test_routing.py), [test_regression.py](tests/test_regression.py)
 - **Related commit hashes:** 79cc46b, 1d1a9d3
 
 ### Problem
@@ -1153,7 +1154,7 @@ Suggested answer: once it's sent, it has already left our system. Redacting befo
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted
 - **Decision maker:** Joint
-- **Related files:** [evaluate.py](evaluate.py), [test_evaluate.py](test_evaluate.py), [docs/MEASUREMENT.md](docs/MEASUREMENT.md)
+- **Related files:** [evaluate.py](evaluate.py), [test_evaluate.py](tests/test_evaluate.py), [docs/MEASUREMENT.md](docs/MEASUREMENT.md)
 - **Related commit hashes:** 6980180, 43fc4be, 4ce290f
 
 ### Problem
@@ -1194,7 +1195,7 @@ Suggested answer: the optimized arm's latency can be small, especially on local 
 - **Category:** Safety and privacy
 - **Status:** Accepted
 - **Decision maker:** Joint
-- **Related files:** [.gitignore](.gitignore), [tools/publish_run.py](tools/publish_run.py), [test_repo.py](test_repo.py)
+- **Related files:** [.gitignore](.gitignore), [tools/publish_run.py](tools/publish_run.py), [test_repo.py](tests/test_repo.py)
 - **Related commit hashes:** e3df3e6, 99635f8, 43fc4be, 4ce290f
 
 ### Problem
@@ -1266,7 +1267,7 @@ Suggested answer: requirements.txt lists what the project directly needs, and th
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted
 - **Decision maker:** Owner
-- **Related files:** [eval/questions.txt](eval/questions.txt), [eval/expected.md](eval/expected.md), [docs/PHASE2-RETRIEVAL.md](docs/PHASE2-RETRIEVAL.md), [test_regression.py](test_regression.py)
+- **Related files:** [eval/questions.txt](eval/questions.txt), [eval/expected.md](eval/expected.md), [docs/PHASE2-RETRIEVAL.md](docs/PHASE2-RETRIEVAL.md), [test_regression.py](tests/test_regression.py)
 - **Related commit hashes:** 63164cd, 6de1de3, b9f07f6
 
 ### Problem
@@ -1302,7 +1303,7 @@ Suggested answer: it's a general Hinglish word, not Q10's wording, and the docum
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted
 - **Decision maker:** Owner
-- **Related files:** [README.md](README.md), [test_provider.py](test_provider.py)
+- **Related files:** [README.md](README.md), [test_provider.py](tests/test_provider.py)
 - **Related commit hashes:** 4fac1ca, 43fc4be, b9f07f6
 
 ### Problem
@@ -1482,7 +1483,7 @@ Suggested answer: the file is in Git, so every edit is visible in its history. T
 - **Category:** AI and retrieval
 - **Status:** Accepted (replaces the proposal in ADR-036)
 - **Decision maker:** Owner (the decision); AI (the rule that implements it)
-- **Related files:** [retrieval.py](retrieval.py) (`TASKS`), [test_regression.py](test_regression.py) (`CloseoutTest`), [evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt)
+- **Related files:** [retrieval.py](retrieval.py) (`TASKS`), [test_regression.py](tests/test_regression.py) (`CloseoutTest`), [evidence/phase2-closeout-trace.txt](evidence/phase2-closeout-trace.txt)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-038" -- DECISIONS.md`)
 
 ### Problem
@@ -1523,7 +1524,7 @@ Suggested answer: yes, deliberately. It is one small, testable rule tied to one 
 - **Category:** AI and retrieval
 - **Status:** Accepted
 - **Decision maker:** Joint (the owner required the fix; the AI chose the rule)
-- **Related files:** [retrieval.py](retrieval.py) (`OFFER_TIME`, `read_query`), [test_regression.py](test_regression.py)
+- **Related files:** [retrieval.py](retrieval.py) (`OFFER_TIME`, `read_query`), [test_regression.py](tests/test_regression.py)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-039" -- DECISIONS.md`)
 
 ### Problem
@@ -1598,7 +1599,7 @@ Suggested answer: only if the rubric accepts it. The frozen 15 contain no such q
 - **Category:** AI and retrieval
 - **Status:** Accepted
 - **Decision maker:** Owner
-- **Related files:** [retrieval.py](retrieval.py), [routing.py](routing.py) (`unsupported_reply`), [test_regression.py](test_regression.py)
+- **Related files:** [retrieval.py](retrieval.py), [routing.py](routing.py) (`unsupported_reply`), [test_regression.py](tests/test_regression.py)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-041" -- DECISIONS.md`)
 
 ### Problem
@@ -1634,7 +1635,7 @@ Suggested answer: it might give a plausible one, but not a grounded one. The bas
 - **Category:** Safety and privacy
 - **Status:** Accepted (extends ADR-028)
 - **Decision maker:** Joint (the owner set the requirement; the AI designed the rules)
-- **Related files:** [routing.py](routing.py) (`_OB_EMAIL`, `_SPACED`, `leftover_personal`, `clarify_reply('personal')`), [brew.py](brew.py), [tools/trace.py](tools/trace.py), [test_routing.py](test_routing.py), [test_regression.py](test_regression.py)
+- **Related files:** [routing.py](routing.py) (`_OB_EMAIL`, `_SPACED`, `leftover_personal`, `clarify_reply('personal')`), [brew.py](brew.py), [tools/trace.py](tools/trace.py), [test_routing.py](tests/test_routing.py), [test_regression.py](tests/test_regression.py)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-042" -- DECISIONS.md`)
 
 ### Problem
@@ -1721,7 +1722,7 @@ Suggested answer: when a word is a genuine general equivalent, such as Hinglish 
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted (extends ADR-029)
 - **Decision maker:** Joint (the owner required the fix; the AI designed the ledgers)
-- **Related files:** [evaluate.py](evaluate.py), [tools/publish_run.py](tools/publish_run.py), [test_evaluate.py](test_evaluate.py), [docs/MEASUREMENT.md](docs/MEASUREMENT.md), [README.md](README.md)
+- **Related files:** [evaluate.py](evaluate.py), [tools/publish_run.py](tools/publish_run.py), [test_evaluate.py](tests/test_evaluate.py), [docs/MEASUREMENT.md](docs/MEASUREMENT.md), [README.md](README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-044" -- DECISIONS.md`)
 
 ### Problem
@@ -1769,7 +1770,7 @@ Suggested answer: it was billed. Keeping every attempt is how the cost is reconc
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted (supersedes ADR-015 and ADR-016)
 - **Decision maker:** Owner (the budget); AI (the `.env.example` default that enforces it)
-- **Related files:** [.env.example](.env.example), [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py), [README.md](README.md), [docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md), [test_provider.py](test_provider.py)
+- **Related files:** [.env.example](.env.example), [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py), [README.md](README.md), [docs/PHASE4-PROVIDER.md](docs/PHASE4-PROVIDER.md), [test_provider.py](tests/test_provider.py)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-045" -- DECISIONS.md`)
 
 ### Problem
@@ -2010,7 +2011,7 @@ Suggested answer: the repository rules forbid external font hotlinks. System fon
 - **Category:** Frontend and UI/UX
 - **Status:** Accepted
 - **Decision maker:** AI, following ARCHITECTURE §02 and §04 and ADR-003, ADR-007 and ADR-008
-- **Related files:** [app.py](app.py), [frontend/src/main.js](frontend/src/main.js) (moved there from `static/offer.js` by ADR-052), [test_storefront.py](test_storefront.py), [requirements.txt](requirements.txt), [constraints.txt](constraints.txt)
+- **Related files:** [app.py](app.py), [frontend/src/main.js](frontend/src/main.js) (moved there from `static/offer.js` by ADR-052), [test_storefront.py](tests/test_storefront.py), [requirements.txt](requirements.txt), [constraints.txt](constraints.txt)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-051" -- DECISIONS.md`)
 
 ### Problem
@@ -2105,7 +2106,7 @@ Suggested answer: the assignment runs as a Flask app. Committing `static/dist/` 
 - **Status:** Accepted
 - **Supersedes:** ADR-048 (the proposal it decides)
 - **Decision maker:** Owner (the provider and model); AI (the adapter design)
-- **Related files:** [provider.py](provider.py), [evaluate.py](evaluate.py), [tools/smoke.py](tools/smoke.py), [tools/publish_run.py](tools/publish_run.py), [test_gemini.py](test_gemini.py), [.env.example](.env.example), [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md)
+- **Related files:** [provider.py](provider.py), [evaluate.py](evaluate.py), [tools/smoke.py](tools/smoke.py), [tools/publish_run.py](tools/publish_run.py), [test_gemini.py](tests/test_gemini.py), [.env.example](.env.example), [docs/PHASE4-RUN.md](docs/PHASE4-RUN.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-053" -- DECISIONS.md`)
 
 ### Problem
@@ -2149,7 +2150,7 @@ Suggested answer: it is beta, it lacks the Responses API the first adapter uses,
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted
 - **Decision maker:** AI design implementing owner decisions ADR-045 (₹0) and ADR-053 (Gemini free tier). The owner must make the statement personally.
-- **Related files:** [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py), [test_gemini.py](test_gemini.py), [.env.example](.env.example)
+- **Related files:** [tools/smoke.py](tools/smoke.py), [evaluate.py](evaluate.py), [test_gemini.py](tests/test_gemini.py), [.env.example](.env.example)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-054" -- DECISIONS.md`)
 
 ### Problem
@@ -2235,7 +2236,7 @@ Suggested answer: this request reported no thinking tokens, so it does not answe
 - **Category:** Frontend and UI/UX
 - **Status:** Accepted. Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). On 2026-12-15 the owner kept the free-tier model check (ADR-058).
 - **Decision maker:** Owner (the request); AI (the design)
-- **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [frontend/vite.config.js](frontend/vite.config.js), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
+- **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [frontend/vite.config.js](frontend/vite.config.js), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](tests/test_chat.py), [evidence/chat/](evidence/chat/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-056" -- DECISIONS.md`)
 
 ### Problem
@@ -2317,7 +2318,7 @@ Suggested answer: the adapter has no spend guard of its own, and a public page c
 - **Category:** Frontend and UI/UX
 - **Status:** Accepted (extends ADR-056). Built on branch `feature/chat-widget`; the owner had it merged to `main` on 2026-12-15 ("push it to main"). The owner's "textContent" question is settled by ADR-058.
 - **Decision maker:** Owner (the request); AI (the design)
-- **Related files:** [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [templates/product.html](templates/product.html), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](test_chat.py), [evidence/chat/](evidence/chat/README.md)
+- **Related files:** [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js), [frontend/src/chat.js](frontend/src/chat.js), [frontend/src/chat.css](frontend/src/chat.css), [templates/product.html](templates/product.html), `static/dist/chat.js`, `static/dist/chat.css`, [test_chat.py](tests/test_chat.py), [evidence/chat/](evidence/chat/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-057" -- DECISIONS.md`)
 
 ### Problem
@@ -2390,7 +2391,7 @@ Suggested answer: a library produces HTML, which then has to go through `innerHT
 - **Category:** Evaluation and cost optimization
 - **Status:** Accepted
 - **Decision maker:** Owner (the decisions); AI (the renderer check and the documentation)
-- **Related files:** [README.md](README.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md), [docs/HANDOFF.md](docs/HANDOFF.md), [docs/PHASE5.md](docs/PHASE5.md), [CLAUDE.md](CLAUDE.md), [START-HERE.md](START-HERE.md), [config/offer.json](config/offer.json), [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js)
+- **Related files:** [README.md](README.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md), [docs/HANDOFF.md](docs/HANDOFF.md), [docs/PHASE5.md](docs/PHASE5.md), [CLAUDE.md](CLAUDE.md), [START-HERE.md](docs/START-HERE.md), [config/offer.json](config/offer.json), [frontend/src/chat-markdown.js](frontend/src/chat-markdown.js)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-058" -- DECISIONS.md`)
 
 ### Problem
@@ -2439,7 +2440,7 @@ Suggested answer: the 15 questions were already known while building, and I'd no
 - **Category:** Frontend and UI/UX
 - **Status:** Accepted
 - **Decision maker:** Joint. The owner asked for the film on the site, approved the section, chose the 60-second cut and asked for it to be moved into the site's folder. The AI proposed where the section goes.
-- **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/film.css](frontend/src/film.css), [frontend/src/music.js](frontend/src/music.js), [frontend/src/main.js](frontend/src/main.js), [static/film/](static/film/), [test_storefront.py](test_storefront.py), [README.md](README.md), [brand-film/README.md](brand-film/README.md)
+- **Related files:** [app.py](app.py), [templates/product.html](templates/product.html), [frontend/src/film.css](frontend/src/film.css), [frontend/src/music.js](frontend/src/music.js), [frontend/src/main.js](frontend/src/main.js), [static/film/](static/film/), [test_storefront.py](tests/test_storefront.py), [README.md](README.md), [brand-film/README.md](brand-film/README.md)
 - **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-059" -- DECISIONS.md`)
 
 ### Problem
@@ -2479,3 +2480,46 @@ Documented: the owner's messages above. The placement is the AI's reasoning, giv
 ### Possible interviewer follow-up
 **Q: Why not autoplay it in the hero?**
 Suggested answer: the hero is the interactive 3D bottle, and a large autoplaying video would slow the first screen on a phone. Visitors who want the film press play.
+
+## ADR-060 — Move the tests into tests/ and START-HERE.md into docs/
+
+- **Date:** 2026-12-15
+- **Phase:** Phase 5
+- **Category:** Git and development workflow
+- **Status:** Accepted
+- **Decision maker:** Owner (the cleanup and its rules); AI (the plan and the edits)
+- **Related files:** [tests/](tests/), [docs/START-HERE.md](docs/START-HERE.md), [tools/check_starter.py](tools/check_starter.py), [prompts/00-START.md](prompts/00-START.md), [prompts/KICKOFF.txt](prompts/KICKOFF.txt), [AI_NOTES.md](AI_NOTES.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md), [docs/HANDOFF.md](docs/HANDOFF.md)
+- **Related commit hashes:** The commit that adds this entry (`git log -S "ADR-060" -- DECISIONS.md`)
+
+### Problem
+The owner found the repository root "too full": 29 tracked files, 11 of them `test_*.py`. Which files can move without weakening a protection or the published benchmark?
+
+### Options considered
+1. **Move the tests into `tests/` and `START-HERE.md` into `docs/` (chosen).**
+2. **Delete the tests.** Not taken: the owner chose to move them, keeping every test and assertion.
+3. **Move the application modules into a package.** Rejected: `evaluate.py` fingerprints `baseline.py`, `provider.py`, `brew.py`, `routing.py`, `retrieval.py`, `catalog.py` and `evaluate.py` by their root paths (`CODE_FILES`), so moving them would no longer match the published run. `baseline.py`, `kb/` and `eval/` also stay where the brief and `tools/fixture-lock.json` put them.
+
+### Final decision
+The owner approved the cleanup on 2026-12-15 with written rules: move the tests into `tests/`; move `START-HERE.md` into `docs/` only if no integrity check is weakened; remove generated `__pycache__` folders; archive the leftover kit ZIP and stray `results_baseline_calls.txt` outside the repository without deleting them; keep every module, benchmark file, result, fixture and required file; leave any file whose move would compromise reproducibility. The owner also corrected an attribution: `test_offline.py` came from the AI-assisted v2 starter kit, and the employer supplied the original baseline and the five seed facts.
+- **Tests.** All 11 files moved unchanged except for paths: `ROOT` is now the parent of `tests/`, the test modules import one another as `tests.test_provider` and so on, and the docstring commands read `-m unittest tests.test_x`. `tests/__init__.py` makes the folder discoverable, so `python -X utf8 -m unittest` from the root still finds all 229 tests.
+- **START-HERE.md.** Moved to `docs/`. `tools/check_starter.py` requires `docs/START-HERE.md` instead of the root copy (the same non-empty check at the new path). `test_offline.py` and `test_evaluate.py` already copy the whole `docs/` folder into their fixtures, so the file left their single-file lists. Its links now point up a level, and its first line no longer calls the kit "the employer's".
+- **Links.** Markdown links to test files in AI_NOTES.md, DECISIONS.md and docs/IMPLEMENTATION.md now point into `tests/`; the kit prompts name `docs/START-HERE.md`. Plain mentions of a test's file name are unchanged, because the files keep their names.
+- **Outside git.** Generated `__pycache__` folders were deleted (all ignored, none tracked). The kit ZIP and `results_baseline_calls.txt` moved from the parent folder to `../archive/`, checksums unchanged.
+
+### Reasoning
+Documented: the owner's rules above. The choice of what could move is the AI's, from the path dependencies listed in option 3.
+
+### Trade-offs
+- **Running one test file directly** (`python tests/test_brew.py`) no longer works, because the tests import each other through the `tests` package. Use `python -X utf8 -m unittest tests.test_brew`.
+- **Historical text** in DECISIONS.md and the AI logs still says `START-HERE.md` where it quotes earlier messages.
+
+### Evidence
+- `python -X utf8 -m unittest` with Flask: 229 tests, OK, none skipped. `tools/check_starter.py` and `catalog.py --check` pass. `tools/report.py evidence/runs/run-20261214T140240Z` reproduces the README table.
+- A link check of every tracked Markdown file outside the session logs: 310 relative links, none broken.
+
+### How the owner can explain it
+"The root keeps what the brief and the benchmark need at fixed paths. Tests moved into one folder, and nothing measured moved."
+
+### Possible interviewer follow-up
+**Q: Why not move the Python modules into a package too?**
+Suggested answer: the evaluator fingerprints those files by path, so moving them would make the published run look like a different code version. Keeping them in place keeps the benchmark reproducible.

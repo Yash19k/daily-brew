@@ -12,7 +12,7 @@ from pathlib import Path
 
 import routing
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 # ---- development cases (not held out) ---------------------------------------------------
 HEALTH_PREGNANCY = [

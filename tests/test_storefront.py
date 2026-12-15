@@ -16,7 +16,7 @@ try:
 except ImportError:  # Flask is optional for the Part B suite
     storefront = None
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 LIVE = datetime.fromisoformat('2026-12-14T12:00:00+05:30')
 
 

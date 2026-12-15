@@ -13,7 +13,7 @@ The starter provided 17 KB entries, including two facts generated from the produ
 - **Usage.** The adapter records the returned model ID, status, and input, cached and output tokens in `provider.CALLS`. Missing usage is recorded as null, never 0. It also prints one `provider-call` JSON line per request to stderr, without the key.
 - **Failures.** A failed, cancelled or unknown status, or empty text, raises `ProviderError` instead of becoming an empty answer. An incomplete answer is returned with a warning.
 
-The employer's prompt, `load_kb`, `answer`, timer and return shape are unchanged. The only other baseline edit writes `results_baseline.json` as UTF-8, because without it Windows fails on ₹. Offline tests in [test_provider.py](../test_provider.py) and [test_gemini.py](../test_gemini.py) use fake transports and block the network.
+The employer's prompt, `load_kb`, `answer`, timer and return shape are unchanged. The only other baseline edit writes `results_baseline.json` as UTF-8, because without it Windows fails on ₹. Offline tests in [test_provider.py](../tests/test_provider.py) and [test_gemini.py](../tests/test_gemini.py) use fake transports and block the network.
 
 The full-context control sends all 17 KB entries, but only kb-001 to kb-005 are the employer's original facts. The other 12 were drafted for this kit (ARCHITECTURE §12). Control token counts are therefore higher than the employer's five-fact starter would produce.
 
@@ -38,7 +38,7 @@ Flask serves one Jinja template, [templates/product.html](../templates/product.h
 - **Offer.** [config/offer.json](../config/offer.json) drives the banner. The server decides whether it is live (`enabled AND eligible AND start <= now < end`). The page then shows or hides it at the exact start and end, using the server's time and a clamped client timer (ADR-051). A missing or broken config hides the banner and keeps the products available.
 - **Changing the frontend.** Run `npm ci` and then `npm run build` in `frontend/`, or `npm run watch` while editing, and commit the rebuilt `static/dist/`. The build writes a source fingerprint (`static/dist/build-stamp.json`), and a test fails if `static/dist/` is older than `frontend/`.
 - **Without JavaScript.** The page shows a plain product summary with the same prices, ingredients, steps, FAQs and reviews.
-- **Tests.** [test_storefront.py](../test_storefront.py) covers the routes, prices, sections, escaping, the offer oracle, bad configs, KB consistency, the price-mutation check and bundle freshness. It skips when Flask is not installed.
+- **Tests.** [test_storefront.py](../tests/test_storefront.py) covers the routes, prices, sections, escaping, the offer oracle, bad configs, KB consistency, the price-mutation check and bundle freshness. It skips when Flask is not installed.
 
 ## Evaluator
 

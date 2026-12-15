@@ -29,7 +29,7 @@ import baseline, provider
 from tools import smoke
 from tools.report import usd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 FAKE_KEY = 'sk-test-not-a-real-key'
 FAKE_MODEL = 'fake-model'
 RETURNED_MODEL = 'fake-model-2026-01-01'  # deliberately differs from the requested alias

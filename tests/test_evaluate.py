@@ -1,4 +1,4 @@
-"""Offline tests for evaluate.py and tools/publish_run.py. Run python -X utf8 -m unittest test_evaluate -v.
+"""Offline tests for evaluate.py and tools/publish_run.py. Run python -X utf8 -m unittest tests.test_evaluate -v.
 
 Every key, model, price, FX rate, answer and grade here is SYNTHETIC and labelled so in the files written.
 Every run is written to a temporary folder; the real results/ and evidence/ are checked to stay untouched.
@@ -10,12 +10,12 @@ from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
-import test_provider as tp  # installs the network guard on import
+from tests import test_provider as tp  # installs the network guard on import
 import baseline, evaluate, provider
 from tools import publish_run, smoke
 from tools.report import digests, report, summarize, usd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ('run_id', 'question_id', 'arm', 'question', 'answer', 'route', 'retrieved_ids', 'model_id',
           'input_tokens', 'cached_input_tokens', 'output_tokens', 'elapsed_s', 'starter_latency_s',
           'provider_calls', 'error', 'attempt_id')  # typed from docs/MEASUREMENT.md, not imported from evaluate
@@ -30,7 +30,7 @@ NOW = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
 ALL_ARMS = [(arm, q) for q in range(1, 16) for arm in evaluate.arm_order(q)]
 COPY_DIRS = ('kb', 'products', 'config', 'eval', 'docs', 'prompts',
              *(f'.claude/skills/brew-{name}' for name in ('plan', 'eval', 'ui', 'audit')))
-COPY_FILES = ('baseline.py', 'CLAUDE.md', 'START-HERE.md', '.env.example', 'AI_NOTES.md', 'tools/fixture-lock.json')
+COPY_FILES = ('baseline.py', 'CLAUDE.md', '.env.example', 'AI_NOTES.md', 'tools/fixture-lock.json')
 TEMPLATE = None  # a fixture-only copy of the repo, made once per module
 
 
