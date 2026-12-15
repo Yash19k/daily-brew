@@ -112,7 +112,6 @@ Status on 2026-12-15: Phases 1 to 4 are complete. The storefront (Phase 3) is bu
 | AI logs | AI_NOTES.md was completed by the owner on 2026-12-15 (three incidents; the independent choice is the kb-013 rule, ADR-038, instead of Part A over Part C). The Claude Code session logs (ai-logs/03 to 14) were exported on 2026-12-15 and committed at the owner's request ("push eveyrhting to the main with the ai logs"). They back the quoted owner messages in ADR-045 to ADR-059. Whether the owner has read them through is not recorded. | ADR-049 |
 | Brand film size | The 137 MB film is pushed with Git LFS. Replace it with a smaller web encode (about 10–15 MB) when ffmpeg is available? | ADR-059 |
 | Video | Record the 4:45 walkthrough (outline: docs/PHASE5.md). | — |
-| Time spent | Write your actual time spent in the README's "Time spent" section. | — |
 | Submission | Send the GitHub URL, video URL and log location through the employer's channel (docs/SUBMISSION.md). | — |
 
 ## Decisions by category

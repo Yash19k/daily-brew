@@ -200,4 +200,4 @@ For Dubai, select the market first and reuse the brewing knowledge. Load UAE-spe
 
 ## Time spent
 
-[Owner to complete.]
+About 10–12 hours, the owner's estimate. The timestamped AI coding sessions in [ai-logs/](ai-logs/README.md) show about 7.4 hours of active work on the assignment, plus about 1.9 hours on the optional brand film. Planning, the Codex prototype, hand grading and writing are not timestamped.

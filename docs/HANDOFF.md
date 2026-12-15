@@ -132,7 +132,6 @@ Owner-only items (DECISIONS.md "Open decisions needing the owner"):
 - a review of the AI-drafted KB entries kb-006–kb-015;
 - the held-out set;
 - the 4:45 video;
-- the README's "Time spent" section;
 - the Phase 2 closeout and Phase 3 reviews;
 - the submission (docs/SUBMISSION.md).
 

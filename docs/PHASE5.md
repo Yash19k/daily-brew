@@ -111,9 +111,7 @@ The audit followed `.claude/skills/brew-audit/SKILL.md`.
 
 **Left for the owner (as of 2026-12-15):**
 - **Your own writing.**
-  - The Claude Code session-log export to `ai-logs/`, which also backs the quoted owner messages in ADR-045 to ADR-058.
   - The video.
-  - The README's "Time spent" section.
 - **Reviews.**
   - The Phase 3 review, including ADR-052's departure from "plain CSS and JS".
   - The Phase 2 closeout corrections (ADR-038 to ADR-047).
